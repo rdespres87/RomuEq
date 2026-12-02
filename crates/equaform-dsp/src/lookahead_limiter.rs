@@ -41,7 +41,11 @@ impl Default for LimiterSettings {
 pub struct LookaheadLimiter {
     left: Box<[f32]>,
     right: Box<[f32]>,
-    peak_ring: Box<[f32]>,
+    deque_val: Box<[f32]>,
+    deque_idx: Box<[u64]>,
+    deque_head: usize,
+    deque_len: usize,
+    sample_counter: u64,
     write_pos: usize,
     lookahead_samples: usize,
     envelope_gain: f32,
@@ -66,7 +70,11 @@ impl LookaheadLimiter {
         Self {
             left: vec![0.0; MAX_LOOKAHEAD_SAMPLES].into_boxed_slice(),
             right: vec![0.0; MAX_LOOKAHEAD_SAMPLES].into_boxed_slice(),
-            peak_ring: vec![0.0; MAX_LOOKAHEAD_SAMPLES].into_boxed_slice(),
+            deque_val: vec![0.0; MAX_LOOKAHEAD_SAMPLES].into_boxed_slice(),
+            deque_idx: vec![0; MAX_LOOKAHEAD_SAMPLES].into_boxed_slice(),
+            deque_head: 0,
+            deque_len: 0,
+            sample_counter: 0,
             write_pos: 0,
             lookahead_samples: 1,
             envelope_gain: 1.0,
@@ -99,7 +107,9 @@ impl LookaheadLimiter {
     pub fn reset(&mut self) {
         self.left.fill(0.0);
         self.right.fill(0.0);
-        self.peak_ring.fill(0.0);
+        self.deque_head = 0;
+        self.deque_len = 0;
+        self.sample_counter = 0;
         self.write_pos = 0;
         self.envelope_gain = 1.0;
         self.smoothed_pre_gain = 1.0;
@@ -165,6 +175,9 @@ impl LookaheadLimiter {
 
         let lookahead = self.lookahead_samples.clamp(1, MAX_LOOKAHEAD_SAMPLES - 1);
         let mut write_pos = self.write_pos % lookahead;
+        let mut deque_head = self.deque_head;
+        let mut deque_len = self.deque_len;
+        let mut sample_counter = self.sample_counter;
 
         for i in 0..n {
             let in_l = if left[i].is_finite() { left[i] } else { 0.0 };
@@ -184,12 +197,39 @@ impl LookaheadLimiter {
 
             self.left[write_pos] = pre_gained_l;
             self.right[write_pos] = pre_gained_r;
-            self.peak_ring[write_pos] = pre_gained_l.abs().max(pre_gained_r.abs());
 
-            let window_peak = self.peak_ring[..lookahead]
-                .iter()
-                .copied()
-                .fold(0.0_f32, f32::max);
+            let sample_peak = pre_gained_l.abs().max(pre_gained_r.abs());
+            let sample_idx = sample_counter;
+
+            while deque_len > 0
+                && sample_idx.wrapping_sub(self.deque_idx[deque_head]) >= lookahead as u64
+            {
+                deque_head = (deque_head + 1) % MAX_LOOKAHEAD_SAMPLES;
+                deque_len -= 1;
+            }
+
+            while deque_len > 0 {
+                let back = (deque_head + deque_len - 1) % MAX_LOOKAHEAD_SAMPLES;
+                if self.deque_val[back] <= sample_peak {
+                    deque_len -= 1;
+                } else {
+                    break;
+                }
+            }
+
+            if deque_len < MAX_LOOKAHEAD_SAMPLES {
+                let push_pos = (deque_head + deque_len) % MAX_LOOKAHEAD_SAMPLES;
+                self.deque_val[push_pos] = sample_peak;
+                self.deque_idx[push_pos] = sample_idx;
+                deque_len += 1;
+            }
+
+            let window_peak = if deque_len > 0 {
+                self.deque_val[deque_head]
+            } else {
+                0.0
+            };
+            sample_counter = sample_counter.wrapping_add(1);
 
             let target_gain = if window_peak > effective_thresh {
                 effective_thresh / window_peak
@@ -223,6 +263,9 @@ impl LookaheadLimiter {
         }
 
         self.write_pos = write_pos;
+        self.deque_head = deque_head;
+        self.deque_len = deque_len;
+        self.sample_counter = sample_counter;
         if !settings.enabled && self.mix <= 0.0 {
             self.reset();
         }
@@ -436,6 +479,58 @@ mod tests {
                 }
                 prev = s;
             }
+        }
+    }
+
+    #[test]
+    fn test_monotonic_deque_matches_naive_window_max() {
+        let mut limiter = LookaheadLimiter::new();
+        limiter.prepare(48_000.0);
+        let lookahead = limiter.latency_samples(true) as usize;
+        assert!(lookahead > 1);
+
+        let settings = LimiterSettings {
+            enabled: true,
+            pre_gain_db: 0.0,
+            threshold_db: -6.0,
+            ceiling_db: -0.3,
+        };
+
+        let total = lookahead * 4 + 37;
+        let mut peaks = Vec::with_capacity(total);
+        let mut l_buf = [0.0_f32; 1];
+        let mut r_buf = [0.0_f32; 1];
+
+        for i in 0..total {
+            let (in_l, in_r) = if i % 67 == 0 {
+                (0.95, -0.4)
+            } else if i % 67 < 12 {
+                (0.25, 0.35)
+            } else if i % 67 < 25 {
+                (0.0, 0.0)
+            } else {
+                (
+                    0.15 * ((i as f32) * 0.31).sin(),
+                    0.18 * ((i as f32) * 0.17).cos(),
+                )
+            };
+            peaks.push(in_l.abs().max(in_r.abs()));
+            l_buf[0] = in_l;
+            r_buf[0] = in_r;
+            limiter.process_planar(&mut l_buf, Some(&mut r_buf), settings);
+
+            let start = (i + 1).saturating_sub(lookahead);
+            let expected = peaks[start..=i].iter().copied().fold(0.0_f32, f32::max);
+            let actual = if limiter.deque_len > 0 {
+                limiter.deque_val[limiter.deque_head]
+            } else {
+                0.0
+            };
+            assert_eq!(
+                actual.to_bits(),
+                expected.to_bits(),
+                "window_peak mismatch at sample {i}: deque={actual} vs naive={expected}"
+            );
         }
     }
 }
