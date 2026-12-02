@@ -42,8 +42,7 @@ pub fn run(app: impl GuiApp) -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([w, h])
-            .with_min_inner_size([960.0, 475.0])
-            .with_resizable(true),
+            .with_resizable(false),
         ..Default::default()
     };
     let saved_lang = Language::load_saved();
