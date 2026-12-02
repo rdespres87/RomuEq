@@ -180,6 +180,9 @@ pub struct Translations {
     pub tooltip_limiter_pre_gain: &'static str,
     pub tooltip_limiter_threshold: &'static str,
     pub tooltip_limiter_ceiling: &'static str,
+    pub peak_hold_label: &'static str,
+    pub peak_hold_speeds: [&'static str; 4],
+    pub tooltip_peak_hold_speed: &'static str,
 }
 
 impl Translations {

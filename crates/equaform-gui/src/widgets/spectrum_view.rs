@@ -5,9 +5,45 @@ use crate::i18n::{Language, Translations};
 use crate::widgets::{log_freq_axis_formatter, log_freq_grid_spacer};
 use egui_plot::{Line, LineStyle, Plot};
 
+/// Selectable decay and fade-out reactivity for the spectrum peak-hold envelope.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PeakHoldSpeed {
+    Off,
+    Fast,
+    #[default]
+    Medium,
+    Slow,
+}
+
+impl PeakHoldSpeed {
+    /// All selectable peak-hold speed modes in UI display order.
+    pub const ALL: [Self; 4] = [Self::Off, Self::Fast, Self::Medium, Self::Slow];
+
+    /// Zero-based index matching `Translations::peak_hold_speeds`.
+    pub const fn index(self) -> usize {
+        match self {
+            Self::Off => 0,
+            Self::Fast => 1,
+            Self::Medium => 2,
+            Self::Slow => 3,
+        }
+    }
+
+    /// Returns `(hold_secs, decay_db_per_sec, fade_slew_per_sec)`.
+    pub const fn timings(self) -> (f64, f64, f32) {
+        match self {
+            Self::Off => (0.0, 0.0, 0.0),
+            Self::Fast => (0.15, 48.0, 6.0),
+            Self::Medium => (0.35, 26.0, 3.5),
+            Self::Slow => (0.60, 12.0, 2.0),
+        }
+    }
+}
+
 /// Frame-rate-independent peak-hold envelope with smooth decay and fade-out.
 #[derive(Debug, Default)]
 pub struct SpectrumPeakHold {
+    pub speed: PeakHoldSpeed,
     peaks_db: Vec<f64>,
     hold_timers: Vec<f64>,
     fade_alpha: f32,
@@ -21,16 +57,24 @@ impl SpectrumPeakHold {
             self.peaks_db = vec![-90.0; n];
             self.hold_timers = vec![0.0; n];
         }
+        if self.speed == PeakHoldSpeed::Off {
+            self.fade_alpha = 0.0;
+            self.peaks_db.fill(-90.0);
+            self.hold_timers.fill(0.0);
+            return bars.to_vec();
+        }
+
         let dt = dt_secs.clamp(0.0, 0.1);
+        let (hold_secs, decay_db_per_sec, fade_slew_per_sec) = self.speed.timings();
 
         for (i, &[_x, cur_db]) in bars.iter().enumerate() {
             if cur_db >= self.peaks_db[i] {
                 self.peaks_db[i] = cur_db;
-                self.hold_timers[i] = 0.55;
+                self.hold_timers[i] = hold_secs;
             } else if self.hold_timers[i] > 0.0 {
                 self.hold_timers[i] = (self.hold_timers[i] - dt).max(0.0);
             } else {
-                self.peaks_db[i] = (self.peaks_db[i] - 14.0 * dt).max(cur_db);
+                self.peaks_db[i] = (self.peaks_db[i] - decay_db_per_sec * dt).max(cur_db);
             }
         }
 
@@ -46,7 +90,7 @@ impl SpectrumPeakHold {
         } else {
             0.0_f32
         };
-        let slew = 3.0 * dt as f32;
+        let slew = fade_slew_per_sec * dt as f32;
         if self.fade_alpha < target {
             self.fade_alpha = (self.fade_alpha + slew).min(target);
         } else {
@@ -264,5 +308,33 @@ mod tests {
         assert!(sp.peaks_db[0] < -20.0);
         assert!(sp.fade_alpha < 0.01);
         assert_eq!(sp.alpha_u8(), 0);
+    }
+
+    #[test]
+    fn test_peak_hold_speed_off_and_fast_vs_slow() {
+        let mut off = SpectrumPeakHold {
+            speed: PeakHoldSpeed::Off,
+            ..Default::default()
+        };
+        off.update(&[[0.0, -10.0]], 0.016);
+        assert_eq!(off.alpha_u8(), 0);
+
+        let mut fast = SpectrumPeakHold {
+            speed: PeakHoldSpeed::Fast,
+            ..Default::default()
+        };
+        let mut slow = SpectrumPeakHold {
+            speed: PeakHoldSpeed::Slow,
+            ..Default::default()
+        };
+        fast.update(&[[0.0, -10.0]], 0.016);
+        slow.update(&[[0.0, -10.0]], 0.016);
+
+        let quiet = [[0.0, -80.0]];
+        for _ in 0..40 {
+            fast.update(&quiet, 0.02);
+            slow.update(&quiet, 0.02);
+        }
+        assert!(fast.peaks_db[0] < slow.peaks_db[0]);
     }
 }

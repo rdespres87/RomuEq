@@ -13,7 +13,7 @@ use crate::presets_io::{is_factory_preset, partition_and_sort_presets};
 use crate::undo_stack::{EqUndoController, capture_undo_snapshot, is_undoable_param};
 use crate::{
     AnalysisSnapshot, BandControls, BandRenderContext, EqCurveCache, GuiCommandBatch,
-    ParamSnapshot, PlotContext, SpectrumPeakHold, render_band,
+    ParamSnapshot, PeakHoldSpeed, PlotContext, SpectrumPeakHold, render_band,
     render_interactive_frequency_response_plot, render_master_section_with_rate,
     render_spectrum_analyzer_with_peak_hold, render_vertical_stereo_vu_meter,
 };
@@ -475,6 +475,28 @@ fn render_plots_and_vu(
 
                     cols[1].horizontal(|ui| {
                         ui.label(egui::RichText::new(t.spectrum_title).strong());
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.spacing_mut().item_spacing.x = 3.0;
+                            for &speed in PeakHoldSpeed::ALL.iter().rev() {
+                                let selected = state.spectrum_peak_hold.speed == speed;
+                                if ui
+                                    .selectable_label(
+                                        selected,
+                                        egui::RichText::new(t.peak_hold_speeds[speed.index()])
+                                            .small(),
+                                    )
+                                    .on_hover_text(t.tooltip_peak_hold_speed)
+                                    .clicked()
+                                {
+                                    state.spectrum_peak_hold.speed = speed;
+                                }
+                            }
+                            ui.label(
+                                egui::RichText::new(t.peak_hold_label)
+                                    .small()
+                                    .color(egui::Color32::from_rgb(155, 160, 170)),
+                            );
+                        });
                     });
                     render_spectrum_analyzer_with_peak_hold(
                         &mut cols[1],

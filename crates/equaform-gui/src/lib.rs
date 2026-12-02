@@ -494,7 +494,7 @@ pub use workspace_ui::*;
 
 pub mod widgets;
 pub use widgets::{
-    BandRenderContext, EqCurveCache, PlotContext, SpectrumPeakHold, render_band,
+    BandRenderContext, EqCurveCache, PeakHoldSpeed, PlotContext, SpectrumPeakHold, render_band,
     render_frequency_response_plot, render_frequency_response_plot_localized,
     render_interactive_frequency_response_plot, render_master_section,
     render_master_section_localized, render_master_section_with_rate, render_spectrum_analyzer,

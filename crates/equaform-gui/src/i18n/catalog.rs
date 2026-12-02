@@ -92,6 +92,9 @@ pub(super) const EN: Translations = Translations {
     tooltip_limiter_pre_gain: "Input drive before limiter detection (-24..+24 dB)",
     tooltip_limiter_threshold: "Detection threshold where limiting engages (-30..0 dB)",
     tooltip_limiter_ceiling: "Maximum output ceiling in dB (-24..0 dB)",
+    peak_hold_label: "Peak:",
+    peak_hold_speeds: ["Off", "Fast", "Med", "Slow"],
+    tooltip_peak_hold_speed: "Spectrum peak-hold decay speed (Off / Fast / Medium / Slow)",
 };
 
 pub(super) const FR: Translations = Translations {
@@ -184,6 +187,9 @@ pub(super) const FR: Translations = Translations {
     tooltip_limiter_pre_gain: "Gain d'entrée avant détection du limiteur (-24..+24 dB)",
     tooltip_limiter_threshold: "Seuil de déclenchement de la limitation (-30..0 dB)",
     tooltip_limiter_ceiling: "Plafond de sortie maximal en dB (-24..0 dB)",
+    peak_hold_label: "Crête :",
+    peak_hold_speeds: ["Off", "Rapide", "Moy.", "Lent"],
+    tooltip_peak_hold_speed: "Réactivité de la crête du spectre (Off / Rapide / Moyenne / Lente)",
 };
 
 pub(super) const DE: Translations = Translations {
@@ -269,6 +275,9 @@ pub(super) const DE: Translations = Translations {
     tooltip_limiter_pre_gain: "Eingangsverstärkung vor Limiter-Erkennung (-24..+24 dB)",
     tooltip_limiter_threshold: "Schwellenwert für das Eingreifen des Limiters (-30..0 dB)",
     tooltip_limiter_ceiling: "Maximaler Ausgangspegel in dB (-24..0 dB)",
+    peak_hold_label: "Spitze:",
+    peak_hold_speeds: ["Aus", "Schnell", "Mittel", "Langsam"],
+    tooltip_peak_hold_speed: "Abfallgeschwindigkeit der Spektrum-Spitzenwerte (Aus / Schnell / Mittel / Langsam)",
 };
 
 pub(super) const ES: Translations = Translations {
@@ -361,4 +370,7 @@ pub(super) const ES: Translations = Translations {
     tooltip_limiter_pre_gain: "Ganancia de entrada antes de la detección (-24..+24 dB)",
     tooltip_limiter_threshold: "Umbral de detección donde actúa el limitador (-30..0 dB)",
     tooltip_limiter_ceiling: "Techo máximo de salida en dB (-24..0 dB)",
+    peak_hold_label: "Pico:",
+    peak_hold_speeds: ["Off", "Rápido", "Medio", "Lento"],
+    tooltip_peak_hold_speed: "Velocidad de caída de picos del espectro (Off / Rápido / Medio / Lento)",
 };
