@@ -171,6 +171,7 @@ pub struct Translations {
     pub status_preset_saved: &'static str,
     pub status_preset_deleted: &'static str,
     pub status_preset_error: &'static str,
+    pub tooltip_reset_zoom: &'static str,
 }
 
 impl Translations {

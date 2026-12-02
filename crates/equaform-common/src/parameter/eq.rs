@@ -45,7 +45,7 @@ impl BandParameters {
 
     /// Returns the maximum gain range for automation mapping.
     pub const fn gain_db_max() -> f32 {
-        24.0
+        6.0
     }
 
     /// Returns the minimum frequency for automation mapping.

@@ -83,6 +83,7 @@ pub(super) const EN: Translations = Translations {
     status_preset_saved: "Preset saved to disk",
     status_preset_deleted: "Preset deleted",
     status_preset_error: "Preset error",
+    tooltip_reset_zoom: "Reset vertical zoom (±8.0 dB)",
 };
 
 pub(super) const FR: Translations = Translations {
@@ -166,6 +167,7 @@ pub(super) const FR: Translations = Translations {
     status_preset_saved: "Preset enregistré sur le disque",
     status_preset_deleted: "Preset supprimé",
     status_preset_error: "Erreur de preset",
+    tooltip_reset_zoom: "Réinitialiser le zoom vertical (±8.0 dB)",
 };
 
 pub(super) const DE: Translations = Translations {
@@ -242,6 +244,7 @@ pub(super) const DE: Translations = Translations {
     status_preset_saved: "Preset gespeichert",
     status_preset_deleted: "Preset gelöscht",
     status_preset_error: "Preset-Fehler",
+    tooltip_reset_zoom: "Vertikalen Zoom zurücksetzen (±8.0 dB)",
 };
 
 pub(super) const ES: Translations = Translations {
@@ -325,4 +328,5 @@ pub(super) const ES: Translations = Translations {
     status_preset_saved: "Preajuste guardado",
     status_preset_deleted: "Preajuste eliminado",
     status_preset_error: "Error de preajuste",
+    tooltip_reset_zoom: "Restablecer zoom vertical (±8.0 dB)",
 };

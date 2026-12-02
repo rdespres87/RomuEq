@@ -2,14 +2,14 @@
 //!
 //! Provides 61 stable automatable parameters aligned with `equaform_common::parameter`:
 //! - ID 1: Bypass (Bool)
-//! - ID 2: Output Gain dB (-24.0 .. +24.0)
+//! - ID 2: Output Gain dB (-24.0 .. +6.0)
 //! - ID 3: Auto-Gain (Bool)
 //! - ID 4: Processing Mode (Enum: 0=Zero Latency, 1=Linear Low, 2=Linear High)
 //! - ID 7: Auto-Gain Mode (Enum: 0=Perceptual, 1=Anti-Clip)
 //! - ID 100 + i*100: Band i Enabled (Bool)
 //! - ID 101 + i*100: Band i FilterType (Enum: 0=Bell, 1=LowShelf, 2=HighShelf, 3=HighPass, 4=LowPass)
 //! - ID 102 + i*100: Band i Frequency Hz (20.0 .. 20000.0)
-//! - ID 103 + i*100: Band i Gain dB (-24.0 .. +24.0)
+//! - ID 103 + i*100: Band i Gain dB (-24.0 .. +6.0)
 //! - ID 104 + i*100: Band i Q (0.1 .. 20.0)
 //! - ID 105 + i*100: Band i Slope (Enum: 0=6dB/o, 1=12dB/o, 2=18dB/o, 3=24dB/o)
 //! - ID 107 + i*100: Band i Routing (Enum: 0=Stereo, 1=Left, 2=Right, 3=Mid, 4=Side)
@@ -133,7 +133,7 @@ pub fn apply_param_to_eq(eq: &mut EqParameters, id: clap_id, val: f64) -> bool {
             true
         }
         2 => {
-            eq.global.output_gain_db = (val as f32).clamp(-24.0, 24.0);
+            eq.global.output_gain_db = (val as f32).clamp(-24.0, 6.0);
             true
         }
         3 => {
@@ -185,7 +185,7 @@ pub fn apply_param_to_eq(eq: &mut EqParameters, id: clap_id, val: f64) -> bool {
                     true
                 }
                 3 => {
-                    b.gain_db = (val as f32).clamp(-24.0, 24.0);
+                    b.gain_db = (val as f32).clamp(-24.0, 6.0);
                     true
                 }
                 4 => {
@@ -230,7 +230,7 @@ pub fn normalize_param_value(id: clap_id, val: f64) -> f32 {
         }
         4 => val.round().clamp(0.0, 2.0) as f32,
         7 => val.round().clamp(0.0, 1.0) as f32,
-        2 => (val as f32).clamp(-24.0, 24.0),
+        2 => (val as f32).clamp(-24.0, 6.0),
         100..=899 => match (id - 100) % 100 {
             0 => {
                 if val >= 0.5 {
@@ -241,7 +241,7 @@ pub fn normalize_param_value(id: clap_id, val: f64) -> f32 {
             }
             1 => val.round().clamp(0.0, 4.0) as f32,
             2 => (val as f32).clamp(20.0, 20000.0),
-            3 => (val as f32).clamp(-24.0, 24.0),
+            3 => (val as f32).clamp(-24.0, 6.0),
             4 => (val as f32).clamp(0.1, 20.0),
             5 => val.round().clamp(0.0, 3.0) as f32,
             7 => val.round().clamp(0.0, 4.0) as f32,
@@ -265,7 +265,7 @@ const GLOBAL_PARAM_SPECS: [(clap_id, &str, &str, f64, f64, clap_param_info_flags
         "Master Gain",
         "Master",
         -24.0,
-        24.0,
+        6.0,
         CLAP_PARAM_IS_AUTOMATABLE,
     ),
     (
@@ -308,7 +308,7 @@ const BAND_FIELD_SPECS: [(clap_id, f64, f64, clap_param_info_flags); 7] = [
         CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_ENUM | CLAP_PARAM_IS_AUTOMATABLE,
     ),
     (2, 20.0, 20000.0, CLAP_PARAM_IS_AUTOMATABLE),
-    (3, -24.0, 24.0, CLAP_PARAM_IS_AUTOMATABLE),
+    (3, -24.0, 6.0, CLAP_PARAM_IS_AUTOMATABLE),
     (4, 0.1, 20.0, CLAP_PARAM_IS_AUTOMATABLE),
     (
         5,
@@ -759,7 +759,7 @@ mod tests {
                 "Master Gain",
                 "Master",
                 -24.0,
-                24.0,
+                6.0,
                 0.0,
                 CLAP_PARAM_IS_AUTOMATABLE,
             ),
@@ -849,7 +849,7 @@ mod tests {
                     format!("Band {} Gain", b + 1),
                     "Bands",
                     -24.0,
-                    24.0,
+                    6.0,
                     0.0,
                     CLAP_PARAM_IS_AUTOMATABLE,
                 ),

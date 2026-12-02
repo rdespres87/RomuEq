@@ -884,12 +884,12 @@ mod tests {
         assert!(!shared.set_param_from_ui(106, 1.0, false));
         assert!(!shared.set_param_from_ui(106, 0.0, false));
 
-        assert!(shared.set_param_from_ui(103, 6.5, true));
+        assert!(shared.set_param_from_ui(103, 4.5, true));
         let slot = param_id_to_slot(103).unwrap();
         assert_eq!(shared.take_gesture_begin(slot), Some(103));
         let (id, val) = shared.take_dirty_slot(slot).unwrap();
         assert_eq!(id, 103);
-        assert!((val - 6.5).abs() < 1e-4);
+        assert!((val - 4.5).abs() < 1e-4);
         assert!(shared.take_gesture_end(slot).is_none());
 
         shared.end_active_gestures();

@@ -132,7 +132,7 @@ fn render_gain_controls(
 ) {
     let mut gain_val = ctx.snapshot.get(ctx.params.gain_db()).unwrap_or(0.0);
     ui.spacing_mut().slider_width = 68.0;
-    let slider = egui::Slider::new(&mut gain_val, -24.0..=24.0)
+    let slider = egui::Slider::new(&mut gain_val, -24.0..=6.0)
         .vertical()
         .show_value(false);
     if is_pass {
@@ -140,7 +140,7 @@ fn render_gain_controls(
         ui.add_enabled(
             false,
             egui::DragValue::new(&mut gain_val)
-                .range(-24.0..=24.0)
+                .range(-24.0..=6.0)
                 .speed(0.1)
                 .fixed_decimals(1)
                 .suffix(" dB"),
@@ -158,7 +158,7 @@ fn render_gain_controls(
     if ui
         .add(
             egui::DragValue::new(&mut gain_val)
-                .range(-24.0..=24.0)
+                .range(-24.0..=6.0)
                 .speed(0.1)
                 .fixed_decimals(1)
                 .suffix(" dB"),

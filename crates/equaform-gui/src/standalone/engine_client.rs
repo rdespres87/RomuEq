@@ -182,7 +182,7 @@ impl EngineClient {
             // Global parameters
             match pid {
                 1 => params.global.bypass = cmd.value > 0.5,
-                2 => params.global.output_gain_db = cmd.value.clamp(-24.0, 24.0),
+                2 => params.global.output_gain_db = cmd.value.clamp(-24.0, 6.0),
                 3 => params.global.auto_gain = cmd.value > 0.5,
                 equaform_common::global::PROCESSING_MODE => {
                     if cmd.value.is_finite() {
@@ -215,7 +215,7 @@ impl EngineClient {
                 0 => band.enabled = cmd.value > 0.5,
                 1 => band.filter_type = Self::filter_type_from_f32(cmd.value),
                 2 => band.frequency_hz = cmd.value,
-                3 => band.gain_db = cmd.value.clamp(-24.0, 24.0),
+                3 => band.gain_db = cmd.value.clamp(-24.0, 6.0),
                 4 => band.q = cmd.value.clamp(0.1, 20.0),
                 5 => band.slope = Self::slope_from_f32(cmd.value),
                 6 => params.set_band_solo(band_idx, cmd.value > 0.5),

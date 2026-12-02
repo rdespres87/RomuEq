@@ -1275,18 +1275,18 @@ fn test_automation_persistence_across_blocks() {
 
     // Process block 1 with automation
     assert!(engine.process(&[&input], &mut [&mut out1]));
-    assert_eq!(engine.eq_parameters().bands[0].gain_db, 24.0);
+    assert_eq!(engine.eq_parameters().bands[0].gain_db, 6.0);
 
     // Process block 2 without any new automation events
     assert!(engine.process(&[&input], &mut [&mut out2]));
     // State must persist!
-    assert_eq!(engine.eq_parameters().bands[0].gain_db, 24.0);
+    assert_eq!(engine.eq_parameters().bands[0].gain_db, 6.0);
 
-    // Crucial DSP check: Verify that block 2 audio remains boosted (+24 dB = factor ~15.8)
+    // Crucial DSP check: Verify that block 2 audio remains boosted (+6 dB = factor ~2.0)
     let peak_block2 = out2.iter().cloned().fold(0.0f32, f32::max);
     assert!(
-        peak_block2 > 8.0,
-        "Block 2 audio must retain biquad +24 dB gain boost across blocks, got peak {peak_block2}"
+        peak_block2 > 1.7,
+        "Block 2 audio must retain biquad +6 dB gain boost across blocks, got peak {peak_block2}"
     );
 }
 
@@ -1981,9 +1981,9 @@ fn test_linear_phase_automation_reset_and_large_block_dry_delay() {
 
     let sine = solo_test_sine(1000.0, 48_000.0, 4096);
     assert!(engine.process(&[&sine, &sine], &mut [&mut out_l, &mut out_r]));
-    assert_eq!(engine.eq_parameters().bands[0].gain_db, 24.0);
-    // Steady state tail (after latency settle) must reflect the +24 dB automated boost
-    assert!(solo_test_rms(&out_l[2048..]) > 5.0 * solo_test_rms(&sine[..2048]));
+    assert_eq!(engine.eq_parameters().bands[0].gain_db, 6.0);
+    // Steady state tail (after latency settle) must reflect the +6 dB automated boost
+    assert!(solo_test_rms(&out_l[2048..]) > 1.7 * solo_test_rms(&sine[..2048]));
 }
 
 #[test]

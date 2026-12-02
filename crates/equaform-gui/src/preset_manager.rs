@@ -85,6 +85,23 @@ fn strip_ephemeral_parameters(values: &mut equaform_common::state::ParameterValu
     }
 }
 
+/// Clamps global and per-band gain parameters in loaded presets to the active
+/// parameter bounds so presets saved under older gain ranges still load cleanly.
+fn clamp_gain_parameters(values: &mut equaform_common::state::ParameterValues) {
+    if let Some(out_gain) = values.get(2) {
+        values.set(2, equaform_common::parameter::clamp_value(2, out_gain));
+    }
+    for band_idx in 0..equaform_common::MAX_BANDS {
+        let gain_id = 100u32 + band_idx as u32 * 100 + 3;
+        if let Some(gain) = values.get(gain_id) {
+            values.set(
+                gain_id,
+                equaform_common::parameter::clamp_value(gain_id, gain),
+            );
+        }
+    }
+}
+
 impl PresetManager {
     /// Create a new empty preset manager.
     pub fn new() -> Self {
@@ -179,6 +196,7 @@ impl PresetManager {
 
         let mut preset = Preset::from_json(&json)?;
         strip_ephemeral_parameters(&mut preset.parameter_values);
+        clamp_gain_parameters(&mut preset.parameter_values);
         preset.parameter_values.validate()?;
 
         let name = preset.name.clone();
@@ -198,6 +216,7 @@ impl PresetManager {
 
         let mut preset = Preset::deserialize(&data)?;
         strip_ephemeral_parameters(&mut preset.parameter_values);
+        clamp_gain_parameters(&mut preset.parameter_values);
 
         // Validate the loaded preset
         preset.parameter_values.validate()?;
@@ -550,6 +569,25 @@ mod tests {
             let solo_id = 100u32 + band_idx as u32 * 100 + 6;
             assert_eq!(loaded.preset.parameter_values.get(solo_id), None);
         }
+
+        let _ = std::fs::remove_file(&tmp);
+        Ok(())
+    }
+
+    #[test]
+    fn test_load_from_file_clamps_legacy_high_gains() -> Result<(), Box<dyn std::error::Error>> {
+        let tmp = std::env::temp_dir().join("equaform_test_clamp_legacy_gains.req");
+        let path = tmp.to_str().ok_or("invalid temp path")?;
+
+        let mut preset = Preset::new("LegacyBoost");
+        preset.parameter_values.set(2, 12.0);
+        preset.parameter_values.set(103, 9.5);
+        std::fs::write(&tmp, preset.serialize())?;
+
+        let mut manager = PresetManager::new();
+        let loaded = manager.load_from_file(path)?;
+        assert_eq!(loaded.preset.parameter_values.get(2), Some(6.0));
+        assert_eq!(loaded.preset.parameter_values.get(103), Some(6.0));
 
         let _ = std::fs::remove_file(&tmp);
         Ok(())

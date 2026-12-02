@@ -186,7 +186,7 @@ fn band_node_coords(band: &BandParameters) -> (f64, f64) {
     let node_x = (band.frequency_hz as f64).clamp(20.0, 20_000.0).log10();
     let node_y = match band.filter_type {
         FilterType::LowPass | FilterType::HighPass => 0.0,
-        _ => (band.gain_db as f64).clamp(-24.0, 24.0),
+        _ => (band.gain_db as f64).clamp(-24.0, 6.0),
     };
     (node_x, node_y)
 }
@@ -195,6 +195,7 @@ fn find_closest_band_node(
     bands: &[BandParameters; MAX_BANDS],
     pointer_xy: (f64, f64),
     plot_size: (f64, f64),
+    zoom_y_span: f64,
     max_dist_px_sq: f64,
 ) -> Option<usize> {
     let (px, py) = pointer_xy;
@@ -208,7 +209,7 @@ fn find_closest_band_node(
         }
         let (node_x, node_y) = band_node_coords(band);
         let dx_px = ((px - node_x) / (LOG_MAX_X - LOG_MIN_X)) * plot_w;
-        let dy_px = ((py - node_y) / 80.0) * plot_h;
+        let dy_px = ((py - node_y) / zoom_y_span.max(1.0)) * plot_h;
         let dist_px_sq = dx_px * dx_px + dy_px * dy_px;
         if dist_px_sq < max_dist_px_sq && dist_px_sq < min_dist_px {
             min_dist_px = dist_px_sq;
@@ -227,7 +228,7 @@ fn draw_reference_lines(plot_ui: &mut egui_plot::PlotUi) {
             .stroke(egui::Stroke::new(1.0, zero_color)),
     );
     let limit_color = egui::Color32::from_rgba_unmultiplied(255, 255, 255, 16);
-    for limit_y in [-24.0, 24.0] {
+    for limit_y in [-24.0, 6.0] {
         plot_ui.hline(
             HLine::new(limit_y)
                 .color(limit_color)
@@ -257,6 +258,7 @@ fn draw_band_nodes(
     plot_ui: &mut egui_plot::PlotUi,
     bands: &[BandParameters; MAX_BANDS],
     active_dragged: Option<usize>,
+    zoom_db: f64,
     t: &Translations,
 ) {
     for (i, band) in bands.iter().enumerate() {
@@ -298,10 +300,12 @@ fn draw_band_nodes(
         );
 
         if is_active_node {
+            let offset = zoom_db * 0.09;
+            let limit = zoom_db * 0.90;
             let text_y = if node_y >= 0.0 {
-                (node_y + 3.6).min(36.0)
+                (node_y + offset).min(limit)
             } else {
-                (node_y - 3.6).max(-36.0)
+                (node_y - offset).max(-limit)
             };
             plot_ui.text(
                 Text::new(
@@ -428,11 +432,15 @@ pub fn render_interactive_frequency_response_plot(
     plot_ctx: PlotContext<'_>,
     curve_cache: &mut EqCurveCache,
     dragged_band: &mut Option<usize>,
+    zoom_db: &mut f32,
     batch: &mut GuiCommandBatch,
 ) {
     let bands = plot_ctx.bands;
     let t = plot_ctx.translations;
     curve_cache.ensure_updated(bands, plot_ctx.sample_rate, plot_ctx.width);
+
+    let zoom = f64::from(*zoom_db).clamp(3.0, 27.0);
+    let zoom_y_span = 2.0 * zoom;
 
     let master_line = Line::new(curve_cache.master_points().to_vec())
         .color(egui::Color32::from_rgb(0, 185, 255))
@@ -447,43 +455,74 @@ pub fn render_interactive_frequency_response_plot(
 
     let freq_short = t.tooltip_freq_short;
     let gain_short = t.tooltip_gain_short;
-    let plot = Plot::new("eq_response_interactive")
-        .include_x(LOG_MIN_X)
-        .include_x(LOG_MAX_X)
-        .include_y(-40.0)
-        .include_y(40.0)
-        .height(165.0)
-        .allow_drag(false)
-        .allow_zoom(false)
-        .allow_scroll(false)
-        .allow_boxed_zoom(false)
-        .allow_double_click_reset(false)
-        .x_axis_formatter(log_freq_axis_formatter)
-        .x_grid_spacer(log_freq_grid_spacer)
-        .label_formatter(move |_name, val| {
-            let freq = 10.0_f64.powf(val.x);
-            format!("{freq_short}: {freq:.0} Hz\n{gain_short}: {:+.1} dB", val.y)
-        })
-        .show(ui, |plot_ui| {
-            plot_ui.set_auto_bounds(egui::Vec2b::FALSE);
-            plot_ui.set_plot_bounds(egui_plot::PlotBounds::from_min_max(
-                [LOG_MIN_X, -40.0],
-                [LOG_MAX_X, 40.0],
-            ));
 
-            draw_reference_lines(plot_ui);
-            draw_individual_band_curves(plot_ui, curve_cache);
-            plot_ui.line(master_line);
+    let mut plot_hovered = false;
+    let mut plot_rect = egui::Rect::NOTHING;
 
-            if let Some(coord) = plot_ui.pointer_coordinate() {
-                coord_under_pointer = Some((coord.x, coord.y));
-            }
+    ui.horizontal(|ui| {
+        let slider_w = 18.0;
+        let plot_w = (ui.available_width() - slider_w - ui.spacing().item_spacing.x).max(120.0);
 
-            draw_band_nodes(plot_ui, bands, local_dragged, t);
+        ui.allocate_ui(egui::vec2(plot_w, 165.0), |ui| {
+            ui.scope(|ui| {
+                ui.visuals_mut().widgets.noninteractive.bg_stroke = egui::Stroke::new(
+                    0.5,
+                    egui::Color32::from_rgba_unmultiplied(255, 255, 255, 16),
+                );
+
+                let plot = Plot::new("eq_response_interactive")
+                    .include_x(LOG_MIN_X)
+                    .include_x(LOG_MAX_X)
+                    .include_y(-zoom)
+                    .include_y(zoom)
+                    .height(165.0)
+                    .allow_drag(false)
+                    .allow_zoom(false)
+                    .allow_scroll(false)
+                    .allow_boxed_zoom(false)
+                    .allow_double_click_reset(false)
+                    .x_axis_formatter(log_freq_axis_formatter)
+                    .x_grid_spacer(log_freq_grid_spacer)
+                    .label_formatter(move |_name, val| {
+                        let freq = 10.0_f64.powf(val.x);
+                        format!("{freq_short}: {freq:.0} Hz\n{gain_short}: {:+.1} dB", val.y)
+                    })
+                    .show(ui, |plot_ui| {
+                        plot_ui.set_auto_bounds(egui::Vec2b::FALSE);
+                        plot_ui.set_plot_bounds(egui_plot::PlotBounds::from_min_max(
+                            [LOG_MIN_X, -zoom],
+                            [LOG_MAX_X, zoom],
+                        ));
+
+                        draw_reference_lines(plot_ui);
+                        draw_individual_band_curves(plot_ui, curve_cache);
+                        plot_ui.line(master_line);
+
+                        if let Some(coord) = plot_ui.pointer_coordinate() {
+                            coord_under_pointer = Some((coord.x, coord.y));
+                        }
+
+                        draw_band_nodes(plot_ui, bands, local_dragged, zoom, t);
+                    });
+
+                plot_hovered = plot.response.hovered();
+                plot_rect = plot.response.rect;
+            });
         });
 
-    let plot_hovered = plot.response.hovered();
-    let plot_rect = plot.response.rect;
+        ui.spacing_mut().slider_width = 160.0;
+        let zoom_resp = ui
+            .add(
+                egui::Slider::new(zoom_db, 3.0..=27.0)
+                    .vertical()
+                    .show_value(false),
+            )
+            .on_hover_text(format!("±{:.1} dB", *zoom_db));
+        if zoom_resp.secondary_clicked() {
+            *zoom_db = 8.0;
+        }
+    });
+
     let plot_size = (
         plot_rect.width().max(100.0) as f64,
         plot_rect.height().max(50.0) as f64,
@@ -492,14 +531,15 @@ pub fn render_interactive_frequency_response_plot(
     if is_primary_down {
         if let Some((px, py)) = coord_under_pointer {
             if local_dragged.is_none() && is_primary_pressed && plot_hovered {
-                local_dragged = find_closest_band_node(bands, (px, py), plot_size, 256.0);
+                local_dragged =
+                    find_closest_band_node(bands, (px, py), plot_size, zoom_y_span, 256.0);
             }
 
             if let Some(band_idx) = local_dragged {
                 let params = BandParams::new(band_idx, (band_idx as u32 + 1) * 100);
                 let new_freq =
                     (10.0_f64.powf(px.clamp(LOG_MIN_X, LOG_MAX_X)) as f32).clamp(20.0, 20_000.0);
-                let new_gain = (py as f32).clamp(-24.0, 24.0);
+                let new_gain = (py as f32).clamp(-24.0, 6.0);
                 batch.push(params.frequency_hz(), new_freq);
                 match bands[band_idx].filter_type {
                     FilterType::LowPass | FilterType::HighPass => {}
@@ -514,7 +554,8 @@ pub fn render_interactive_frequency_response_plot(
     let scroll_delta = ui.ctx().input(|i| i.raw_scroll_delta.y);
     if scroll_delta.abs() > 0.1 && (plot_hovered || local_dragged.is_some()) {
         let target_band = local_dragged.or_else(|| {
-            coord_under_pointer.and_then(|pt| find_closest_band_node(bands, pt, plot_size, 400.0))
+            coord_under_pointer
+                .and_then(|pt| find_closest_band_node(bands, pt, plot_size, zoom_y_span, 400.0))
         });
 
         if let Some(band_idx) = target_band {
@@ -526,8 +567,6 @@ pub fn render_interactive_frequency_response_plot(
     }
 
     *dragged_band = local_dragged;
-
-    let _ = plot;
 }
 
 #[cfg(test)]

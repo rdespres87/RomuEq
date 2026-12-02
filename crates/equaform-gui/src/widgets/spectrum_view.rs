@@ -3,7 +3,67 @@
 use crate::AnalysisSnapshot;
 use crate::i18n::{Language, Translations};
 use crate::widgets::{log_freq_axis_formatter, log_freq_grid_spacer};
-use egui_plot::{Line, Plot};
+use egui_plot::{Line, LineStyle, Plot};
+
+/// Frame-rate-independent peak-hold envelope with smooth decay and fade-out.
+#[derive(Debug, Default)]
+pub struct SpectrumPeakHold {
+    peaks_db: Vec<f64>,
+    hold_timers: Vec<f64>,
+    fade_alpha: f32,
+}
+
+impl SpectrumPeakHold {
+    /// Updates peak-hold values from `bars` and returns the dotted peak-hold series.
+    pub fn update(&mut self, bars: &[[f64; 2]], dt_secs: f64) -> Vec<[f64; 2]> {
+        let n = bars.len();
+        if self.peaks_db.len() != n {
+            self.peaks_db = vec![-90.0; n];
+            self.hold_timers = vec![0.0; n];
+        }
+        let dt = dt_secs.clamp(0.0, 0.1);
+
+        for (i, &[_x, cur_db]) in bars.iter().enumerate() {
+            if cur_db >= self.peaks_db[i] {
+                self.peaks_db[i] = cur_db;
+                self.hold_timers[i] = 0.55;
+            } else if self.hold_timers[i] > 0.0 {
+                self.hold_timers[i] = (self.hold_timers[i] - dt).max(0.0);
+            } else {
+                self.peaks_db[i] = (self.peaks_db[i] - 14.0 * dt).max(cur_db);
+            }
+        }
+
+        let max_diff = bars
+            .iter()
+            .enumerate()
+            .map(|(i, b)| (self.peaks_db[i] - b[1]).max(0.0))
+            .fold(0.0_f64, f64::max);
+        let any_above_floor = self.peaks_db.iter().any(|&p| p > -89.5);
+
+        let target = if any_above_floor && max_diff > 0.25 {
+            1.0_f32
+        } else {
+            0.0_f32
+        };
+        let slew = 3.0 * dt as f32;
+        if self.fade_alpha < target {
+            self.fade_alpha = (self.fade_alpha + slew).min(target);
+        } else {
+            self.fade_alpha = (self.fade_alpha - slew).max(target);
+        }
+
+        bars.iter()
+            .enumerate()
+            .map(|(i, b)| [b[0], self.peaks_db[i]])
+            .collect()
+    }
+
+    /// Returns the current fade-out alpha (`0..=180`) for the peak-hold stroke.
+    pub fn alpha_u8(&self) -> u8 {
+        (self.fade_alpha.clamp(0.0, 1.0) * 180.0).round() as u8
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Spectrum analyzer widget
@@ -37,9 +97,39 @@ pub fn render_spectrum_analyzer_localized(
     num_bars: usize,
     t: &'static Translations,
 ) {
+    render_spectrum_analyzer_inner(ui, analysis, sample_rate, num_bars, t, None);
+}
+
+/// Renders a real-time spectrum analyzer with a dotted peak-hold envelope that fades out smoothly.
+pub fn render_spectrum_analyzer_with_peak_hold(
+    ui: &mut egui::Ui,
+    analysis: &AnalysisSnapshot,
+    sample_rate: f32,
+    num_bars: usize,
+    t: &'static Translations,
+    peak_hold: &mut SpectrumPeakHold,
+) {
+    render_spectrum_analyzer_inner(ui, analysis, sample_rate, num_bars, t, Some(peak_hold));
+}
+
+fn render_spectrum_analyzer_inner(
+    ui: &mut egui::Ui,
+    analysis: &AnalysisSnapshot,
+    sample_rate: f32,
+    num_bars: usize,
+    t: &'static Translations,
+    peak_hold: Option<&mut SpectrumPeakHold>,
+) {
     let log_min = 16.0_f64.log10();
     let log_max = (f64::from(sample_rate * 0.5)).min(24_000.0).log10();
     let bars = build_spectrum_bars(&analysis.spectrum_data, num_bars, log_min, log_max);
+
+    let peak_overlay = peak_hold.and_then(|ph| {
+        let dt = f64::from(ui.ctx().input(|i| i.stable_dt));
+        let pts = ph.update(&bars, dt);
+        let alpha = ph.alpha_u8();
+        if alpha > 0 { Some((pts, alpha)) } else { None }
+    });
 
     let bar_chart = Line::new(bars)
         .color(egui::Color32::from_rgb(0, 230, 180))
@@ -49,34 +139,50 @@ pub fn render_spectrum_analyzer_localized(
 
     let freq_short = t.tooltip_freq_short;
     let level_short = t.tooltip_level_short;
-    let _ = Plot::new("spectrum")
-        .include_x(log_min)
-        .include_x(log_max)
-        .include_y(-90.0)
-        .include_y(0.0)
-        .height(165.0)
-        .allow_drag(false)
-        .allow_zoom(false)
-        .allow_scroll(false)
-        .allow_boxed_zoom(false)
-        .allow_double_click_reset(false)
-        .x_axis_formatter(log_freq_axis_formatter)
-        .x_grid_spacer(log_freq_grid_spacer)
-        .label_formatter(move |_name, val| {
-            let freq = 10.0_f64.powf(val.x);
-            format!(
-                "{freq_short}: {freq:.0} Hz\n{level_short}: {:+.1} dBFS",
-                val.y
-            )
-        })
-        .show(ui, |plot_ui| {
-            plot_ui.set_auto_bounds(egui::Vec2b::FALSE);
-            plot_ui.set_plot_bounds(egui_plot::PlotBounds::from_min_max(
-                [log_min, -90.0],
-                [log_max, 0.0],
-            ));
-            plot_ui.line(bar_chart);
-        });
+    ui.scope(|ui| {
+        ui.visuals_mut().widgets.noninteractive.bg_stroke = egui::Stroke::new(
+            0.5,
+            egui::Color32::from_rgba_unmultiplied(255, 255, 255, 16),
+        );
+
+        let _ = Plot::new("spectrum")
+            .include_x(log_min)
+            .include_x(log_max)
+            .include_y(-90.0)
+            .include_y(0.0)
+            .height(165.0)
+            .allow_drag(false)
+            .allow_zoom(false)
+            .allow_scroll(false)
+            .allow_boxed_zoom(false)
+            .allow_double_click_reset(false)
+            .x_axis_formatter(log_freq_axis_formatter)
+            .x_grid_spacer(log_freq_grid_spacer)
+            .label_formatter(move |_name, val| {
+                let freq = 10.0_f64.powf(val.x);
+                format!(
+                    "{freq_short}: {freq:.0} Hz\n{level_short}: {:+.1} dBFS",
+                    val.y
+                )
+            })
+            .show(ui, |plot_ui| {
+                plot_ui.set_auto_bounds(egui::Vec2b::FALSE);
+                plot_ui.set_plot_bounds(egui_plot::PlotBounds::from_min_max(
+                    [log_min, -90.0],
+                    [log_max, 0.0],
+                ));
+                plot_ui.line(bar_chart);
+                if let Some((peak_pts, alpha)) = peak_overlay {
+                    let peak_color = egui::Color32::from_rgba_unmultiplied(0, 230, 180, alpha);
+                    plot_ui.line(
+                        Line::new(peak_pts)
+                            .color(peak_color)
+                            .stroke(egui::Stroke::new(1.1, peak_color))
+                            .style(LineStyle::Dotted { spacing: 4.0 }),
+                    );
+                }
+            });
+    });
 }
 
 fn build_spectrum_bars(
@@ -124,5 +230,39 @@ fn interpolate_spectrum_db(spectrum: &[[f64; 2]], target_freq: f64) -> f64 {
     } else {
         let frac = (target_freq - lo[0]) / (hi[0] - lo[0]);
         lo[1] + frac * (hi[1] - lo[1])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_peak_hold_captures_and_holds() {
+        let mut sp = SpectrumPeakHold::default();
+        let bars = vec![[0.0, -20.0], [1.0, -30.0]];
+        let out = sp.update(&bars, 0.016);
+        assert!((out[0][1] - (-20.0)).abs() < 1e-9);
+        assert!((out[1][1] - (-30.0)).abs() < 1e-9);
+
+        let bars2 = vec![[0.0, -25.0], [1.0, -35.0]];
+        let out2 = sp.update(&bars2, 0.016);
+        assert!((out2[0][1] - (-20.0)).abs() < 1e-9);
+        assert!((out2[1][1] - (-30.0)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_peak_hold_decays_and_fades_out() {
+        let mut sp = SpectrumPeakHold::default();
+        let bars = vec![[0.0, -20.0]];
+        sp.update(&bars, 0.016);
+
+        let low = vec![[0.0, -80.0]];
+        for _ in 0..350 {
+            sp.update(&low, 0.016);
+        }
+        assert!(sp.peaks_db[0] < -20.0);
+        assert!(sp.fade_alpha < 0.01);
+        assert_eq!(sp.alpha_u8(), 0);
     }
 }

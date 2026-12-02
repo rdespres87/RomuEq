@@ -75,7 +75,7 @@ pub fn render_master_section_with_rate(
         let mut output_gain = snapshot.get(ParamId(global::OUTPUT_GAIN_DB)).unwrap_or(0.0);
         if ui
             .add(
-                egui::Slider::new(&mut output_gain, -24.0..=24.0)
+                egui::Slider::new(&mut output_gain, -24.0..=6.0)
                     .suffix(" dB")
                     .text(t.output_slider),
             )

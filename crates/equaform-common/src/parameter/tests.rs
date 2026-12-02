@@ -131,7 +131,7 @@ fn test_parameter_info_global() {
     assert_eq!(info.id, 2);
     assert_eq!(info.name, "global.output_gain_db");
     assert_eq!(info.range.min, -24.0);
-    assert_eq!(info.range.max, 24.0);
+    assert_eq!(info.range.max, 6.0);
     assert_eq!(info.range.default, 0.0);
     assert_eq!(info.unit, "dB");
 }
@@ -206,7 +206,7 @@ fn test_validate_value_valid() {
     assert!(validate_value(1, 0.0).is_ok());
     assert!(validate_value(1, 1.0).is_ok());
     assert!(validate_value(2, 0.0).is_ok());
-    assert!(validate_value(2, 24.0).is_ok());
+    assert!(validate_value(2, 6.0).is_ok());
     assert!(validate_value(2, -24.0).is_ok());
 }
 
@@ -225,12 +225,12 @@ fn test_validate_value_below_min() {
 
 #[test]
 fn test_validate_value_above_max() {
-    let err = validate_value(2, 24.001).unwrap_err();
+    let err = validate_value(2, 6.001).unwrap_err();
     match err {
         ParameterError::OutOfRangeAbove { id, value, max } => {
             assert_eq!(id, 2);
-            assert_eq!(max, 24.0);
-            assert!(value > 24.0);
+            assert_eq!(max, 6.0);
+            assert!(value > 6.0);
         }
         _ => panic!("expected OutOfRangeAbove"),
     }
@@ -253,11 +253,11 @@ fn test_validate_value_boundary_global() {
     assert!(validate_value(1, -0.0001).is_err());
     assert!(validate_value(1, 1.0001).is_err());
 
-    // Global output_gain_db: -24..24
+    // Global output_gain_db: -24..6
     assert!(validate_value(2, -24.0).is_ok());
-    assert!(validate_value(2, 24.0).is_ok());
+    assert!(validate_value(2, 6.0).is_ok());
     assert!(validate_value(2, -24.001).is_err());
-    assert!(validate_value(2, 24.001).is_err());
+    assert!(validate_value(2, 6.001).is_err());
 }
 
 #[test]
@@ -279,9 +279,9 @@ fn test_validate_value_boundary_band() {
     assert!(validate_value(104, 0.099).is_err());
     assert!(validate_value(104, 20.001).is_err());
 
-    // Band gain_db: -24..24
+    // Band gain_db: -24..6
     assert!(validate_value(103, -24.0).is_ok());
-    assert!(validate_value(103, 24.0).is_ok());
+    assert!(validate_value(103, 6.0).is_ok());
     assert!(validate_value(103, -24.001).is_err());
 }
 
@@ -292,7 +292,7 @@ fn test_validate_value_boundary_band() {
 #[test]
 fn test_clamp_value_in_range() {
     assert_eq!(clamp_value(1, 0.5), 0.5);
-    assert_eq!(clamp_value(2, 12.0), 12.0);
+    assert_eq!(clamp_value(2, 3.0), 3.0);
 }
 
 #[test]
@@ -305,7 +305,7 @@ fn test_clamp_value_below_min() {
 #[test]
 fn test_clamp_value_above_max() {
     assert_eq!(clamp_value(1, 5.0), 1.0);
-    assert_eq!(clamp_value(2, 100.0), 24.0);
+    assert_eq!(clamp_value(2, 100.0), 6.0);
     assert_eq!(clamp_value(102, 50000.0), 20000.0);
 }
 
@@ -457,13 +457,13 @@ fn test_band_parameter_boundaries_all_bands() {
         assert!(validate_value(id, 20000.001).is_err());
     }
 
-    // Test each band's gain_db parameter (-24..24)
+    // Test each band's gain_db parameter (-24..6)
     for band in 0..8 {
         let id = 100 + band * 100 + 3;
         assert!(validate_value(id, -24.0).is_ok());
-        assert!(validate_value(id, 24.0).is_ok());
+        assert!(validate_value(id, 6.0).is_ok());
         assert!(validate_value(id, -24.001).is_err());
-        assert!(validate_value(id, 24.001).is_err());
+        assert!(validate_value(id, 6.001).is_err());
     }
 
     // Test each band's q parameter (0.1..20)
@@ -502,11 +502,11 @@ fn test_global_parameter_boundaries() {
     assert!(validate_value(1, -0.001).is_err());
     assert!(validate_value(1, 1.001).is_err());
 
-    // output_gain_db: -24..24
+    // output_gain_db: -24..6
     assert!(validate_value(2, -24.0).is_ok());
-    assert!(validate_value(2, 24.0).is_ok());
+    assert!(validate_value(2, 6.0).is_ok());
     assert!(validate_value(2, -24.001).is_err());
-    assert!(validate_value(2, 24.001).is_err());
+    assert!(validate_value(2, 6.001).is_err());
 
     // auto_gain: 0..1
     assert!(validate_value(3, 0.0).is_ok());
@@ -558,7 +558,7 @@ fn test_clamp_preserves_valid_values() {
     assert_eq!(clamp_value(1, 0.0), 0.0);
     assert_eq!(clamp_value(1, 1.0), 1.0);
     assert_eq!(clamp_value(2, 0.0), 0.0);
-    assert_eq!(clamp_value(2, 12.0), 12.0);
+    assert_eq!(clamp_value(2, 3.0), 3.0);
     assert_eq!(clamp_value(2, -12.0), -12.0);
     assert_eq!(clamp_value(102, 1000.0), 1000.0);
     assert_eq!(
@@ -594,7 +594,7 @@ fn test_band_parameter_info_snapshot_all_bands() {
             "gain_db",
             ParameterType::Continuous,
             -24.0,
-            24.0,
+            6.0,
             0.0,
             "dB",
         ),

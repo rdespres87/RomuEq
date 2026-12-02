@@ -79,7 +79,7 @@ const GLOBAL_INFOS: [ParameterInfo; 6] = [
         param_type: ParameterType::Continuous,
         range: ParameterRange {
             min: -24.0,
-            max: 24.0,
+            max: 6.0,
             default: 0.0,
         },
         unit: "dB",
@@ -196,7 +196,7 @@ const BAND_SPECS: [BandParamSpec; 7] = [
         param_type: ParameterType::Continuous,
         range: ParameterRange {
             min: -24.0,
-            max: 24.0,
+            max: 6.0,
             default: 0.0,
         },
         unit: "dB",

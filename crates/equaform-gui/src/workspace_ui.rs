@@ -13,9 +13,9 @@ use crate::presets_io::{is_factory_preset, partition_and_sort_presets};
 use crate::undo_stack::{EqUndoController, capture_undo_snapshot, is_undoable_param};
 use crate::{
     AnalysisSnapshot, BandControls, BandRenderContext, EqCurveCache, GuiCommandBatch,
-    ParamSnapshot, PlotContext, render_band, render_interactive_frequency_response_plot,
-    render_master_section_with_rate, render_spectrum_analyzer_localized,
-    render_vertical_stereo_vu_meter,
+    ParamSnapshot, PlotContext, SpectrumPeakHold, render_band,
+    render_interactive_frequency_response_plot, render_master_section_with_rate,
+    render_spectrum_analyzer_with_peak_hold, render_vertical_stereo_vu_meter,
 };
 
 /// Host environment under which the workspace UI is currently rendered.
@@ -63,7 +63,6 @@ pub enum WorkspaceAction {
 }
 
 /// State for interactive dragging, curve caching, and preset text input across UI frames.
-#[derive(Default)]
 pub struct WorkspaceUiState {
     /// Band currently being dragged by mouse on the EQ plot.
     pub dragged_band: Option<usize>,
@@ -77,6 +76,25 @@ pub struct WorkspaceUiState {
     pub ab_compare: AbCompareState,
     /// Bounded undo/redo history controller (shared by Standalone & DAW plugins).
     pub undo: EqUndoController,
+    /// Continuous vertical zoom half-range in dB for the EQ response plot (`3.0..=27.0`).
+    pub eq_zoom_db: f32,
+    /// Peak-hold envelope state for the spectrum analyzer.
+    pub spectrum_peak_hold: SpectrumPeakHold,
+}
+
+impl Default for WorkspaceUiState {
+    fn default() -> Self {
+        Self {
+            dragged_band: None,
+            preset_name_input: String::new(),
+            language: Language::default(),
+            curve_cache: EqCurveCache::default(),
+            ab_compare: AbCompareState::default(),
+            undo: EqUndoController::default(),
+            eq_zoom_db: 8.0,
+            spectrum_peak_hold: SpectrumPeakHold::default(),
+        }
+    }
 }
 
 /// Context parameters required to render the Equaform workspace UI.
@@ -424,6 +442,15 @@ fn render_plots_and_vu(
                                 .small()
                                 .color(egui::Color32::from_rgb(155, 160, 170)),
                         );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui
+                                .small_button(format!("±{:.1} dB", state.eq_zoom_db))
+                                .on_hover_text(t.tooltip_reset_zoom)
+                                .clicked()
+                            {
+                                state.eq_zoom_db = 8.0;
+                            }
+                        });
                     });
                     render_interactive_frequency_response_plot(
                         &mut cols[0],
@@ -435,18 +462,20 @@ fn render_plots_and_vu(
                         },
                         &mut state.curve_cache,
                         &mut state.dragged_band,
+                        &mut state.eq_zoom_db,
                         batch,
                     );
 
                     cols[1].horizontal(|ui| {
                         ui.label(egui::RichText::new(t.spectrum_title).strong());
                     });
-                    render_spectrum_analyzer_localized(
+                    render_spectrum_analyzer_with_peak_hold(
                         &mut cols[1],
                         ctx.analysis,
                         ctx.sample_rate,
                         128,
                         t,
+                        &mut state.spectrum_peak_hold,
                     );
                 });
             },
