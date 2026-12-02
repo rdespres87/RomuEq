@@ -1,8 +1,8 @@
 # Equaform-8 (RomuEq) - Session State
 
-**Date:** 2026-11-27
+**Date:** 2026-12-02
 **Version:** v1.3.0 ("Linear-Phase FIR EQ", tagged locally) — `v1.1.1` live on GitHub Releases
-**Maturity Audit:** **9.6 / 10** (**0 P0s, 0 P1s, 0 P2s**, 0 `allow(clippy::)`, 0 prod files > 1,000 LOC, 0 stale comments)
+**Maturity Audit:** **9.8 / 10** (**0 P0s, 0 P1s, 0 P2s**, 0 `allow(clippy::)`, 0 prod files > 1,000 LOC, 0 stale comments)
 
 ## Release Assets
 
@@ -16,11 +16,11 @@
 
 ## Test & Lint Status
 
-- **565 tests passed**, 0 failed, 2 ignored (hardware diagnostics) + 2 `compile_fail` doctests in `equaform-engine`
+- **587 tests passed**, 0 failed, 2 ignored (hardware diagnostics) + 2 `compile_fail` doctests in `equaform-engine`
 - `cargo clippy --workspace --all-targets -- -D warnings -D clippy::undocumented_unsafe_blocks`: 0 warnings
 - `cargo fmt --all -- --check`: clean
 - `cargo deny check`: PASS (`advisories ok, bans ok, licenses ok, sources ok`)
-- `cargo llvm-cov` core crates (`common`, `dsp`, `analysis`, `engine`): **91.72% lines / 92.83% regions** (>= 90% CI gate)
+- `cargo llvm-cov` core crates (`common`, `dsp`, `analysis`, `engine`): **92.03% lines / 92.70% regions** (>= 90% CI gate)
 - Apple `auval -v aufx Eqf8 Eqfm`: `AU VALIDATION SUCCEEDED` (61 DAW params + `CLAP_EXT_LATENCY` bridged to AUv2)
 - Criterion stereo SIMD biquad (`equaform-dsp`): -49.5% to -54.2% latency (~2.0x-2.2x throughput, `#![forbid(unsafe_code)]`)
 
@@ -29,7 +29,7 @@
 - `ci.yml`: 3-OS matrix + `cargo-llvm-cov` >= 90% core DSP/engine gate
 - `release.yml`: unified atomic macOS + Windows release
 - `nightly.yml`: weekly portable crate health check
-- `security.yml`: dependency review and `cargo deny` audit
+- `ci.yml`, `release.yml`, `nightly.yml`, `security.yml`: all third-party actions pinned to immutable 40-char commit SHAs
 
 ## Real-Time Safety Guarantees
 
@@ -54,6 +54,10 @@
 | `fdd74bc` | `refactor(workspace): split plugin processor and standalone engine client into dedicated modules` (local) |
 | `fdcb42c` | `fix(gui): exclude bypass and solo toggles from undo/redo history` (local) |
 | `3e9f3e0` | `chore(cleanup): remove stale comment references and write driver pkg atomically` (local) |
+| `c6a75b2` | `feat(gui,params): cap gain range to +6 dB, add continuous EQ zoom, and add spectrum peak-hold fade-out` (local) |
+| `91f9ae1` | `feat(dsp,plugin,gui,i18n): add RT-safe lookahead limiter with 10ms crossfade, PDC latency, and 4-language i18n` (local) |
+| `fc22ca4` | `feat(gui,i18n): add selectable spectrum peak-hold decay speed (Off/Fast/Med/Slow)` (local) |
+| `28dd8de` | `fix(gui): lock standalone window size to fixed 1180x485 dimensions` (local) |
 
 ## Operational Constraints
 
