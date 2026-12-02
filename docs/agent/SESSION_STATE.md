@@ -1,13 +1,13 @@
 # Equaform-8 (RomuEq) - Session State
 
 **Date:** 2026-12-02
-**Version:** v1.3.0 ("Linear-Phase FIR EQ", tagged locally) — `v1.1.1` live on GitHub Releases
+**Version:** v1.4.0 ("Lookahead Limiter & Precision Workflow", release prep) — `v1.1.1` live on GitHub Releases
 **Maturity Audit:** **9.8 / 10** (**0 P0s, 0 P1s, 0 P2s**, 0 `allow(clippy::)`, 0 prod files > 1,000 LOC, 0 stale comments)
 
 ## Release Assets
 
-- `Equaform-8-v1.3.0.dmg` + `.dmg.sha256` (macOS Apple Silicon)
-- `Equaform-8-Plugins-Windows-v1.3.0.exe` + `.exe.sha256` (Windows x64)
+- `Equaform-8-v1.4.0.dmg` + `.dmg.sha256` (macOS Apple Silicon)
+- `Equaform-8-Plugins-Windows-v1.4.0.exe` + `.exe.sha256` (Windows x64)
 
 ## Platform Scope
 

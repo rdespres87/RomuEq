@@ -38,4 +38,4 @@ Date: 2026-11-27 | Branch: `main` | Workspace: 9-crate Rust
 
 ## Next Logical Actions
 
-1. Push `main` and tag `v1.3.0` to `origin` (Gate B) to trigger `.github/workflows/release.yml` (macOS DMG + Windows Inno Setup EXE).
+1. Commit `v1.4.0` release bump (`Gate A`), tag `v1.4.0`, and push `main` + `v1.4.0` to `origin` (`Gate B`) to trigger `.github/workflows/release.yml` (macOS DMG + Windows Inno Setup EXE).
