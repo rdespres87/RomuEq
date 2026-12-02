@@ -47,11 +47,12 @@ pub struct SpectrumPeakHold {
     peaks_db: Vec<f64>,
     hold_timers: Vec<f64>,
     fade_alpha: f32,
+    scratch_pts: Vec<[f64; 2]>,
 }
 
 impl SpectrumPeakHold {
-    /// Updates peak-hold values from `bars` and returns the dotted peak-hold series.
-    pub fn update(&mut self, bars: &[[f64; 2]], dt_secs: f64) -> Vec<[f64; 2]> {
+    /// Updates peak-hold values from `bars` and returns a slice into the internal scratch buffer.
+    pub fn update(&mut self, bars: &[[f64; 2]], dt_secs: f64) -> &[[f64; 2]] {
         let n = bars.len();
         if self.peaks_db.len() != n {
             self.peaks_db = vec![-90.0; n];
@@ -61,7 +62,8 @@ impl SpectrumPeakHold {
             self.fade_alpha = 0.0;
             self.peaks_db.fill(-90.0);
             self.hold_timers.fill(0.0);
-            return bars.to_vec();
+            self.scratch_pts.clear();
+            return &[];
         }
 
         let dt = dt_secs.clamp(0.0, 0.1);
@@ -97,10 +99,18 @@ impl SpectrumPeakHold {
             self.fade_alpha = (self.fade_alpha - slew).max(target);
         }
 
-        bars.iter()
-            .enumerate()
-            .map(|(i, b)| [b[0], self.peaks_db[i]])
-            .collect()
+        self.scratch_pts.clear();
+        self.scratch_pts.extend(
+            bars.iter()
+                .enumerate()
+                .map(|(i, b)| [b[0], self.peaks_db[i]]),
+        );
+        &self.scratch_pts
+    }
+
+    /// Returns the most recently computed peak-hold points.
+    pub fn points(&self) -> &[[f64; 2]] {
+        &self.scratch_pts
     }
 
     /// Returns the current fade-out alpha (`0..=180`) for the peak-hold stroke.
@@ -170,9 +180,13 @@ fn render_spectrum_analyzer_inner(
 
     let peak_overlay = peak_hold.and_then(|ph| {
         let dt = f64::from(ui.ctx().input(|i| i.stable_dt));
-        let pts = ph.update(&bars, dt);
+        let has_pts = !ph.update(&bars, dt).is_empty();
         let alpha = ph.alpha_u8();
-        if alpha > 0 { Some((pts, alpha)) } else { None }
+        if alpha > 0 && has_pts {
+            Some((ph.points().to_vec(), alpha))
+        } else {
+            None
+        }
     });
 
     let bar_chart = Line::new(bars)
@@ -316,7 +330,8 @@ mod tests {
             speed: PeakHoldSpeed::Off,
             ..Default::default()
         };
-        off.update(&[[0.0, -10.0]], 0.016);
+        let out = off.update(&[[0.0, -10.0]], 0.016);
+        assert!(out.is_empty());
         assert_eq!(off.alpha_u8(), 0);
 
         let mut fast = SpectrumPeakHold {
