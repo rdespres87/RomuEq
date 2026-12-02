@@ -41,10 +41,10 @@ use crate::automation::AutomationIngestor;
 use equaform_analysis::AnalysisBuffer;
 use equaform_common::automation::{AutomationEvent, InterpolationMode};
 use equaform_common::{EqParameters, MAX_BANDS, MAX_BLOCK_SIZE, MAX_CHANNELS};
-use equaform_dsp::LinearPhaseConvolver;
 use equaform_dsp::coefficients::{
     BiquadCoefficients, FilterSpecification, compute_solo_audition_coefficients,
 };
+use equaform_dsp::{LimiterSettings, LinearPhaseConvolver, LookaheadLimiter};
 use linear_phase::{DryDelayLine, ModeTransitionState};
 
 // ---------------------------------------------------------------------------
@@ -338,6 +338,8 @@ pub struct EngineLifecycle {
     dry_delay_line: DryDelayLine,
     /// Click-free crossfade state for runtime processing-mode transitions.
     mode_transition: ModeTransitionState,
+    /// Pre-allocated post-EQ lookahead brickwall limiter.
+    limiter: LookaheadLimiter,
 }
 
 mod auto_gain;
@@ -374,6 +376,7 @@ impl EngineLifecycle {
             linear_phase: LinearPhaseConvolver::new(LIFECYCLE_MAX_BLOCK_SIZE),
             dry_delay_line: DryDelayLine::new(),
             mode_transition: ModeTransitionState::new(),
+            limiter: LookaheadLimiter::new(),
         }
     }
 
@@ -426,6 +429,7 @@ impl EngineLifecycle {
         self.dry_delay_line.reset();
         self.mode_transition
             .reset(self.eq_params.global.processing_mode);
+        self.limiter.prepare(sample_rate);
 
         // Initialize the automation ingestor on prepare (not process) so it is
         // allocation-free in the hot path.
@@ -540,6 +544,7 @@ impl EngineLifecycle {
             self.coeff_cache.reset_output_gain_cache();
             self.mode_transition
                 .reset(self.eq_params.global.processing_mode);
+            self.limiter.reset();
         }
     }
 
@@ -567,12 +572,24 @@ impl EngineLifecycle {
         self.coeff_cache.reset_output_gain_cache();
         self.mode_transition
             .reset(self.eq_params.global.processing_mode);
+        self.limiter.reset();
     }
 
-    /// Return the algorithmic latency in samples for the active processing mode.
+    /// Return the algorithmic latency in samples for the active processing mode and limiter.
     #[inline]
     pub fn latency_samples(&self) -> u32 {
-        self.eq_params.global.processing_mode.latency_samples()
+        let eq_latency = self.eq_params.global.processing_mode.latency_samples();
+        let limiter_latency = if self.eq_params.global.limiter_enabled {
+            let sr = if self.topology.sample_rate > 0.0 {
+                self.topology.sample_rate
+            } else {
+                48_000.0
+            };
+            LookaheadLimiter::latency_samples_for_rate(sr)
+        } else {
+            0
+        };
+        eq_latency + limiter_latency
     }
 
     /// Return the current lifecycle state.

@@ -125,6 +125,26 @@ impl EngineClient {
                 param_id: ParamId(equaform_common::global::AUTO_GAIN_MODE),
                 value: params.global.auto_gain_mode.to_raw() as f32,
             });
+            values.push(ParamValue {
+                param_id: ParamId(equaform_common::global::LIMITER_ENABLED),
+                value: if params.global.limiter_enabled {
+                    1.0
+                } else {
+                    0.0
+                },
+            });
+            values.push(ParamValue {
+                param_id: ParamId(equaform_common::global::LIMITER_PRE_GAIN_DB),
+                value: params.global.limiter_pre_gain_db,
+            });
+            values.push(ParamValue {
+                param_id: ParamId(equaform_common::global::LIMITER_THRESHOLD_DB),
+                value: params.global.limiter_threshold_db,
+            });
+            values.push(ParamValue {
+                param_id: ParamId(equaform_common::global::LIMITER_CEILING_DB),
+                value: params.global.limiter_ceiling_db,
+            });
 
             // Band parameters
             for band_idx in 0..equaform_common::MAX_BANDS {
@@ -199,6 +219,24 @@ impl EngineClient {
                     let raw = cmd.value.round().clamp(0.0, 1.0) as u32;
                     if let Some(mode) = equaform_common::AutoGainMode::from_raw(raw) {
                         params.global.auto_gain_mode = mode;
+                    }
+                }
+                equaform_common::global::LIMITER_ENABLED => {
+                    params.global.limiter_enabled = cmd.value > 0.5;
+                }
+                equaform_common::global::LIMITER_PRE_GAIN_DB => {
+                    if cmd.value.is_finite() {
+                        params.global.limiter_pre_gain_db = cmd.value.clamp(-24.0, 24.0);
+                    }
+                }
+                equaform_common::global::LIMITER_THRESHOLD_DB => {
+                    if cmd.value.is_finite() {
+                        params.global.limiter_threshold_db = cmd.value.clamp(-30.0, 0.0);
+                    }
+                }
+                equaform_common::global::LIMITER_CEILING_DB => {
+                    if cmd.value.is_finite() {
+                        params.global.limiter_ceiling_db = cmd.value.clamp(-24.0, 0.0);
                     }
                 }
                 _ => {}

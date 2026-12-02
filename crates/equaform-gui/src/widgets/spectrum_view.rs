@@ -150,7 +150,7 @@ fn render_spectrum_analyzer_inner(
             .include_x(log_max)
             .include_y(-90.0)
             .include_y(0.0)
-            .height(165.0)
+            .height(143.0)
             .allow_drag(false)
             .allow_zoom(false)
             .allow_scroll(false)

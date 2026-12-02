@@ -247,6 +247,22 @@ mod tests {
                 value: 0.0,
             },
             ParamValue {
+                param_id: ParamId(global::LIMITER_ENABLED),
+                value: 0.0,
+            },
+            ParamValue {
+                param_id: ParamId(global::LIMITER_PRE_GAIN_DB),
+                value: 0.0,
+            },
+            ParamValue {
+                param_id: ParamId(global::LIMITER_THRESHOLD_DB),
+                value: -1.0,
+            },
+            ParamValue {
+                param_id: ParamId(global::LIMITER_CEILING_DB),
+                value: -0.3,
+            },
+            ParamValue {
                 param_id: ParamId(100 + band::GAIN_DB),
                 value: gain_b0,
             },

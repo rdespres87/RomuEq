@@ -715,6 +715,32 @@ impl EngineLifecycle {
         self.apply_mode_crossfade_and_advance(layout.block_size, sample_rate, state.step);
         self.mode_transition
             .record_last_rendered(&self.buffer, layout);
+        self.apply_limiter(layout);
+    }
+
+    /// Apply post-EQ lookahead brickwall limiting when enabled.
+    fn apply_limiter(&mut self, layout: BlockLayout) {
+        let g = &self.eq_params.global;
+        let settings = super::LimiterSettings {
+            enabled: g.limiter_enabled,
+            pre_gain_db: g.limiter_pre_gain_db,
+            threshold_db: g.limiter_threshold_db,
+            ceiling_db: g.limiter_ceiling_db,
+        };
+        if layout.block_size == 0 || layout.channels == 0 {
+            return;
+        }
+        if layout.channels >= 2 {
+            let (ch0, ch1) = self.buffer.split_at_mut(layout.max_block);
+            self.limiter.process_planar(
+                &mut ch0[..layout.block_size],
+                Some(&mut ch1[..layout.block_size]),
+                settings,
+            );
+        } else {
+            self.limiter
+                .process_planar(&mut self.buffer[..layout.block_size], None, settings);
+        }
     }
 
     /// Advance solo and bypass ramp state after rendering a block.

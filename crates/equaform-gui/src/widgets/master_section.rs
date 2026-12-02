@@ -91,6 +91,90 @@ pub fn render_master_section_with_rate(
     });
 }
 
+/// Renders the dedicated post-EQ Lookahead Limiter bar (`Limiter` toggle, `Pre-Gain`, `Threshold`, `Limit`).
+/// Controls remain visible (greyed out when bypassed) so toggling never shifts or resizes the layout.
+pub fn render_limiter_controls(
+    ui: &mut egui::Ui,
+    snapshot: &ParamSnapshot,
+    sample_rate: f32,
+    t: &Translations,
+    batch: &mut GuiCommandBatch,
+) {
+    let mut limiter_enabled = snapshot
+        .get(ParamId(global::LIMITER_ENABLED))
+        .unwrap_or(0.0)
+        >= 0.5;
+
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        ui.spacing_mut().slider_width = 96.0;
+
+        let lookahead_smp = equaform_common::limiter_latency_samples_for_rate(sample_rate as f64);
+        let limiter_tip = format!(
+            "{} - {lookahead_smp} smp ({:.1} ms)",
+            t.tooltip_limiter,
+            equaform_common::LIMITER_LOOKAHEAD_MS
+        );
+        if ui
+            .checkbox(
+                &mut limiter_enabled,
+                egui::RichText::new(t.limiter_label).strong(),
+            )
+            .on_hover_text(limiter_tip)
+            .changed()
+        {
+            batch.push(
+                ParamId(global::LIMITER_ENABLED),
+                if limiter_enabled { 1.0 } else { 0.0 },
+            );
+        }
+
+        ui.separator();
+
+        ui.add_enabled_ui(limiter_enabled, |ui| {
+            ui.label(t.limiter_pre_gain);
+            let mut pre_gain = snapshot
+                .get(ParamId(global::LIMITER_PRE_GAIN_DB))
+                .unwrap_or(0.0);
+            if ui
+                .add(egui::Slider::new(&mut pre_gain, -24.0..=24.0).suffix(" dB"))
+                .on_hover_text(t.tooltip_limiter_pre_gain)
+                .changed()
+            {
+                batch.push(ParamId(global::LIMITER_PRE_GAIN_DB), pre_gain);
+            }
+
+            ui.separator();
+
+            ui.label(t.limiter_threshold);
+            let mut threshold = snapshot
+                .get(ParamId(global::LIMITER_THRESHOLD_DB))
+                .unwrap_or(-1.0);
+            if ui
+                .add(egui::Slider::new(&mut threshold, -30.0..=0.0).suffix(" dB"))
+                .on_hover_text(t.tooltip_limiter_threshold)
+                .changed()
+            {
+                batch.push(ParamId(global::LIMITER_THRESHOLD_DB), threshold);
+            }
+
+            ui.separator();
+
+            ui.label(t.limiter_ceiling);
+            let mut ceiling = snapshot
+                .get(ParamId(global::LIMITER_CEILING_DB))
+                .unwrap_or(-0.3);
+            if ui
+                .add(egui::Slider::new(&mut ceiling, -24.0..=0.0).suffix(" dB"))
+                .on_hover_text(t.tooltip_limiter_ceiling)
+                .changed()
+            {
+                batch.push(ParamId(global::LIMITER_CEILING_DB), ceiling);
+            }
+        });
+    });
+}
+
 fn render_auto_gain_controls(
     ui: &mut egui::Ui,
     snapshot: &ParamSnapshot,

@@ -1660,6 +1660,35 @@ fn test_latency_samples_by_processing_mode() {
 }
 
 #[test]
+fn test_limiter_latency_and_ceiling_in_engine() {
+    let mut engine = Box::new(EngineLifecycle::new());
+    engine.prepare(48_000.0, 256, 2);
+    assert_eq!(engine.latency_samples(), 0);
+
+    let mut params = *engine.eq_parameters();
+    params.global.limiter_enabled = true;
+    params.global.limiter_pre_gain_db = 12.0;
+    params.global.limiter_threshold_db = -1.0;
+    params.global.limiter_ceiling_db = -1.0;
+    engine.set_parameters(params);
+
+    // 5 ms @ 48 kHz = 240 samples
+    assert_eq!(engine.latency_samples(), 240);
+
+    let in_l = [0.8_f32; 256];
+    let in_r = [-0.8_f32; 256];
+    let mut out_l = [0.0_f32; 256];
+    let mut out_r = [0.0_f32; 256];
+    assert!(engine.process(&[&in_l, &in_r], &mut [&mut out_l, &mut out_r]));
+
+    let ceiling_linear = 10.0_f32.powf(-1.0 / 20.0);
+    for (&l, &r) in out_l.iter().zip(out_r.iter()) {
+        assert!(l.abs() <= ceiling_linear + 1e-6);
+        assert!(r.abs() <= ceiling_linear + 1e-6);
+    }
+}
+
+#[test]
 fn test_linear_phase_impulse_peaks_at_exact_latency() {
     use equaform_common::ProcessingMode;
 

@@ -94,6 +94,28 @@ pub struct GlobalParameters {
     /// Per-band stereo routing placement (defaults to `Stereo` for backward compatibility).
     #[serde(default)]
     pub band_routing: [BandRouting; MAX_BANDS],
+    /// Enable the post-EQ lookahead brickwall limiter.
+    #[serde(default)]
+    pub limiter_enabled: bool,
+    /// Limiter pre-gain drive in dB (`-24.0..=24.0`).
+    #[serde(default)]
+    pub limiter_pre_gain_db: f32,
+    /// Limiter detection threshold in dB (`-30.0..=0.0`).
+    #[serde(default = "default_limiter_threshold_db")]
+    pub limiter_threshold_db: f32,
+    /// Limiter output ceiling ("limit") in dB (`-24.0..=0.0`).
+    #[serde(default = "default_limiter_ceiling_db")]
+    pub limiter_ceiling_db: f32,
+}
+
+#[inline]
+const fn default_limiter_threshold_db() -> f32 {
+    -1.0
+}
+
+#[inline]
+const fn default_limiter_ceiling_db() -> f32 {
+    -0.3
 }
 
 impl Default for GlobalParameters {
@@ -107,6 +129,10 @@ impl Default for GlobalParameters {
             stereo_mode: StereoMode::Stereo,
             solo_mask: 0,
             band_routing: [BandRouting::Stereo; MAX_BANDS],
+            limiter_enabled: false,
+            limiter_pre_gain_db: 0.0,
+            limiter_threshold_db: default_limiter_threshold_db(),
+            limiter_ceiling_db: default_limiter_ceiling_db(),
         }
     }
 }

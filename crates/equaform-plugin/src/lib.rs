@@ -152,10 +152,39 @@ impl EquaformSharedInner {
         self.latency_changed_pending.swap(false, Ordering::AcqRel)
     }
 
+    /// Recomputes reported plugin latency from active processing mode, limiter enable, and sample rate.
+    #[inline]
+    pub fn recompute_latency(&self) -> bool {
+        let mode = self
+            .get_param_value(global::PROCESSING_MODE)
+            .and_then(|v| ProcessingMode::from_raw(v.round().clamp(0.0, 2.0) as u32))
+            .unwrap_or(ProcessingMode::MinimumPhase);
+        let limiter_on = self.get_param_value(global::LIMITER_ENABLED).unwrap_or(0.0) >= 0.5;
+        let limiter_latency = if limiter_on {
+            equaform_common::limiter_latency_samples_for_rate(self.sample_rate() as f64)
+        } else {
+            0
+        };
+        let next = mode.latency_samples() + limiter_latency;
+        let prev = self.latency_samples.swap(next, Ordering::AcqRel);
+        if prev != next {
+            self.latency_changed_pending.store(true, Ordering::Release);
+            true
+        } else {
+            false
+        }
+    }
+
     /// Updates reported plugin latency for `mode` and marks a pending host notification if changed.
     #[inline]
     pub fn update_latency_for_mode(&self, mode: ProcessingMode) -> bool {
-        let next = mode.latency_samples();
+        let limiter_on = self.get_param_value(global::LIMITER_ENABLED).unwrap_or(0.0) >= 0.5;
+        let limiter_latency = if limiter_on {
+            equaform_common::limiter_latency_samples_for_rate(self.sample_rate() as f64)
+        } else {
+            0
+        };
+        let next = mode.latency_samples() + limiter_latency;
         let prev = self.latency_samples.swap(next, Ordering::AcqRel);
         if prev != next {
             self.latency_changed_pending.store(true, Ordering::Release);
@@ -180,10 +209,8 @@ impl EquaformSharedInner {
         };
         let norm = normalize_param_value(id, value);
         self.param_bits[slot].store(norm.to_bits(), Ordering::Release);
-        if id == global::PROCESSING_MODE {
-            if let Some(mode) = ProcessingMode::from_raw(norm as u32) {
-                let _ = self.update_latency_for_mode(mode);
-            }
+        if id == global::PROCESSING_MODE || id == global::LIMITER_ENABLED {
+            let _ = self.recompute_latency();
         }
         self.version.fetch_add(1, Ordering::Release);
         true
@@ -221,10 +248,8 @@ impl EquaformSharedInner {
                 }
             }
             self.param_bits[slot].store(norm.to_bits(), Ordering::Release);
-            if id == global::PROCESSING_MODE {
-                if let Some(mode) = ProcessingMode::from_raw(norm as u32) {
-                    let _ = self.update_latency_for_mode(mode);
-                }
+            if id == global::PROCESSING_MODE || id == global::LIMITER_ENABLED {
+                let _ = self.recompute_latency();
             }
             self.dirty_to_host[slot].store(true, Ordering::Release);
             self.version.fetch_add(1, Ordering::Release);
@@ -266,7 +291,7 @@ impl EquaformSharedInner {
             self.param_bits[slot].store(norm.to_bits(), Ordering::Release);
         }
         self.solo_mask.store(eq.global.solo_mask, Ordering::Release);
-        let _ = self.update_latency_for_mode(eq.global.processing_mode);
+        let _ = self.recompute_latency();
         self.version.fetch_add(1, Ordering::Release);
     }
 
@@ -284,7 +309,7 @@ impl EquaformSharedInner {
                 self.gesture_end_pending[slot].store(true, Ordering::Release);
             }
         }
-        let _ = self.update_latency_for_mode(eq.global.processing_mode);
+        let _ = self.recompute_latency();
         self.version.fetch_add(1, Ordering::Release);
     }
 
@@ -347,6 +372,7 @@ impl EquaformSharedInner {
     #[inline]
     pub fn set_sample_rate(&self, sr: f32) {
         self.sample_rate_bits.store(sr.to_bits(), Ordering::Release);
+        let _ = self.recompute_latency();
     }
 
     #[inline]
@@ -813,8 +839,8 @@ mod tests {
     use params_map::{PARAM_COUNT, get_param_meta};
 
     #[test]
-    fn test_all_61_params_round_trip_mapping() {
-        assert_eq!(PARAM_COUNT, 61);
+    fn test_all_65_params_round_trip_mapping() {
+        assert_eq!(PARAM_COUNT, 65);
         let shared = EquaformSharedInner::new();
 
         for idx in 0..PARAM_COUNT {
@@ -854,6 +880,12 @@ mod tests {
         // 1024 -> 2048 via UI parameter change
         assert!(shared.set_param_from_ui(global::PROCESSING_MODE, 2.0, false));
         assert_eq!(shared.latency_samples(), 2048);
+        assert!(shared.take_latency_changed());
+        assert!(!shared.is_latency_changed_pending());
+
+        // Enabling limiter adds 5 ms @ 48 kHz = 240 samples -> 2288
+        assert!(shared.set_param_from_ui(global::LIMITER_ENABLED, 1.0, false));
+        assert_eq!(shared.latency_samples(), 2048 + 240);
         assert!(shared.take_latency_changed());
         assert!(!shared.is_latency_changed_pending());
 

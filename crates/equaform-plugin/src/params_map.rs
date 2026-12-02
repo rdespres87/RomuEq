@@ -21,8 +21,8 @@ use equaform_common::{
     ProcessingMode, Slope,
 };
 
-/// Total count of exposed automatable parameters (5 global + 8 * 7 band params = 61).
-pub const PARAM_COUNT: u32 = 5 + (MAX_BANDS as u32 * 7);
+/// Total count of exposed automatable parameters (9 global + 8 * 7 band params = 65).
+pub const PARAM_COUNT: u32 = 9 + (MAX_BANDS as u32 * 7);
 pub const PARAM_COUNT_USIZE: usize = PARAM_COUNT as usize;
 
 #[derive(Clone, Copy, Debug)]
@@ -45,15 +45,19 @@ pub const fn param_id_to_slot(id: clap_id) -> Option<usize> {
         3 => Some(2),
         7 => Some(3),
         4 => Some(4),
+        8 => Some(5),
+        9 => Some(6),
+        10 => Some(7),
+        11 => Some(8),
         100..=899 => {
             let offset = id - 100;
             let band = offset / 100;
             let field = offset % 100;
             if (band as usize) < MAX_BANDS {
                 if field < 6 {
-                    Some(5 + (band as usize) * 7 + (field as usize))
+                    Some(9 + (band as usize) * 7 + (field as usize))
                 } else if field == 7 {
-                    Some(5 + (band as usize) * 7 + 6)
+                    Some(9 + (band as usize) * 7 + 6)
                 } else {
                     None
                 }
@@ -74,8 +78,12 @@ pub const fn slot_to_param_id(slot: usize) -> clap_id {
         2 => 3,
         3 => 7,
         4 => 4,
+        5 => 8,
+        6 => 9,
+        7 => 10,
+        8 => 11,
         s if s < PARAM_COUNT_USIZE => {
-            let rem = s - 5;
+            let rem = s - 9;
             let band = rem / 7;
             let field_slot = rem % 7;
             let field_id = if field_slot == 6 { 7 } else { field_slot };
@@ -101,6 +109,10 @@ pub fn get_param_from_eq(eq: &EqParameters, id: clap_id) -> Option<f64> {
         3 => Some(if eq.global.auto_gain { 1.0 } else { 0.0 }),
         4 => Some(eq.global.processing_mode.to_raw() as f64),
         7 => Some(eq.global.auto_gain_mode.to_raw() as f64),
+        8 => Some(if eq.global.limiter_enabled { 1.0 } else { 0.0 }),
+        9 => Some(eq.global.limiter_pre_gain_db as f64),
+        10 => Some(eq.global.limiter_threshold_db as f64),
+        11 => Some(eq.global.limiter_ceiling_db as f64),
         100..=899 => {
             let offset = id - 100;
             let band_idx = (offset / 100) as usize;
@@ -157,6 +169,22 @@ pub fn apply_param_to_eq(eq: &mut EqParameters, id: clap_id, val: f64) -> bool {
             } else {
                 false
             }
+        }
+        8 => {
+            eq.global.limiter_enabled = val >= 0.5;
+            true
+        }
+        9 => {
+            eq.global.limiter_pre_gain_db = (val as f32).clamp(-24.0, 24.0);
+            true
+        }
+        10 => {
+            eq.global.limiter_threshold_db = (val as f32).clamp(-30.0, 0.0);
+            true
+        }
+        11 => {
+            eq.global.limiter_ceiling_db = (val as f32).clamp(-24.0, 0.0);
+            true
         }
         100..=899 => {
             let offset = id - 100;
@@ -221,7 +249,7 @@ pub fn apply_param_to_eq(eq: &mut EqParameters, id: clap_id, val: f64) -> bool {
 pub fn normalize_param_value(id: clap_id, val: f64) -> f32 {
     let val = if val.is_finite() { val } else { 0.0 };
     match id {
-        1 | 3 => {
+        1 | 3 | 8 => {
             if val >= 0.5 {
                 1.0
             } else {
@@ -231,6 +259,9 @@ pub fn normalize_param_value(id: clap_id, val: f64) -> f32 {
         4 => val.round().clamp(0.0, 2.0) as f32,
         7 => val.round().clamp(0.0, 1.0) as f32,
         2 => (val as f32).clamp(-24.0, 6.0),
+        9 => (val as f32).clamp(-24.0, 24.0),
+        10 => (val as f32).clamp(-30.0, 0.0),
+        11 => (val as f32).clamp(-24.0, 0.0),
         100..=899 => match (id - 100) % 100 {
             0 => {
                 if val >= 0.5 {
@@ -251,7 +282,7 @@ pub fn normalize_param_value(id: clap_id, val: f64) -> f32 {
     }
 }
 
-const GLOBAL_PARAM_SPECS: [(clap_id, &str, &str, f64, f64, clap_param_info_flags); 5] = [
+const GLOBAL_PARAM_SPECS: [(clap_id, &str, &str, f64, f64, clap_param_info_flags); 9] = [
     (
         1,
         "Bypass",
@@ -291,6 +322,38 @@ const GLOBAL_PARAM_SPECS: [(clap_id, &str, &str, f64, f64, clap_param_info_flags
         0.0,
         2.0,
         CLAP_PARAM_IS_AUTOMATABLE | CLAP_PARAM_IS_STEPPED,
+    ),
+    (
+        8,
+        "Limiter",
+        "Limiter",
+        0.0,
+        1.0,
+        CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_AUTOMATABLE,
+    ),
+    (
+        9,
+        "Limiter Pre-Gain",
+        "Limiter",
+        -24.0,
+        24.0,
+        CLAP_PARAM_IS_AUTOMATABLE,
+    ),
+    (
+        10,
+        "Limiter Threshold",
+        "Limiter",
+        -30.0,
+        0.0,
+        CLAP_PARAM_IS_AUTOMATABLE,
+    ),
+    (
+        11,
+        "Limiter Ceiling",
+        "Limiter",
+        -24.0,
+        0.0,
+        CLAP_PARAM_IS_AUTOMATABLE,
     ),
 ];
 
@@ -405,6 +468,8 @@ fn global_default(index: usize) -> f64 {
     match index {
         3 => AutoGainMode::Perceptual.to_raw() as f64,
         4 => ProcessingMode::MinimumPhase.to_raw() as f64,
+        7 => -1.0,
+        8 => -0.3,
         _ => 0.0,
     }
 }
@@ -433,7 +498,7 @@ fn band_default(band_idx: usize, field_idx: usize) -> f64 {
 
 /// Returns CLAP metadata for a parameter index (`0..PARAM_COUNT`).
 pub fn get_param_meta(index: u32) -> Option<ParamMeta> {
-    if index < 5 {
+    if index < 9 {
         let idx = index as usize;
         let (id, name, module, min_value, max_value, flags) = GLOBAL_PARAM_SPECS[idx];
         return Some(ParamMeta {
@@ -447,7 +512,7 @@ pub fn get_param_meta(index: u32) -> Option<ParamMeta> {
         });
     }
 
-    let band_param_idx = index - 5;
+    let band_param_idx = index - 9;
     let band_idx = (band_param_idx / 7) as usize;
     let field_idx = (band_param_idx % 7) as usize;
     if band_idx >= MAX_BANDS {
@@ -475,7 +540,7 @@ pub fn format_param_value(param_id: clap_id, value: f64) -> String {
         } else {
             "On".to_string()
         }
-    } else if param_id == 3 {
+    } else if param_id == 3 || param_id == 8 {
         if value >= 0.5 {
             "On".to_string()
         } else {
@@ -497,7 +562,12 @@ pub fn format_param_value(param_id: clap_id, value: f64) -> String {
         } else {
             "Perceptual".to_string()
         }
-    } else if param_id == 2 || (param_id >= 100 && param_id % 100 == 3) {
+    } else if param_id == 2
+        || param_id == 9
+        || param_id == 10
+        || param_id == 11
+        || (param_id >= 100 && param_id % 100 == 3)
+    {
         format!("{value:+.1} dB")
     } else if param_id >= 100 && param_id % 100 == 0 {
         if value >= 0.5 {
@@ -646,8 +716,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_all_61_param_metadata_english() {
-        assert_eq!(PARAM_COUNT, 61);
+    fn test_all_65_param_metadata_english() {
+        assert_eq!(PARAM_COUNT, 65);
         let mut eq = default_eq_parameters();
         for idx in 0..PARAM_COUNT {
             let meta = get_param_meta(idx)
@@ -882,7 +952,7 @@ mod tests {
                 ),
             ];
             for (offset, exp) in expected.iter().enumerate() {
-                let idx = 5 + b * 7 + offset;
+                let idx = 9 + b * 7 + offset;
                 let m = get_param_meta(idx as u32).expect("band param meta");
                 assert_eq!(
                     (

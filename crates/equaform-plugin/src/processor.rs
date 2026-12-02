@@ -66,7 +66,7 @@ impl<'a> EquaformAudioProcessor<'a> {
     #[inline]
     fn apply_host_param_event(&self, id: u32, value: f64, latency_dirty: &mut bool) {
         if self.shared.set_param_from_host(id, value)
-            && id == global::PROCESSING_MODE
+            && (id == global::PROCESSING_MODE || id == global::LIMITER_ENABLED)
             && self.shared.is_latency_changed_pending()
         {
             *latency_dirty = true;

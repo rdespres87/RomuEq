@@ -152,6 +152,13 @@ pub fn render_workspace(
     ui.separator();
 
     render_master_and_presets_bar(ui, state, ctx, t, &mut out);
+    crate::widgets::master_section::render_limiter_controls(
+        ui,
+        ctx.snapshot,
+        ctx.sample_rate,
+        t,
+        &mut out.batch,
+    );
     ui.separator();
 
     render_band_strips(ui, ctx.snapshot, t, &mut out.batch);
@@ -430,7 +437,7 @@ fn render_plots_and_vu(
         let right_section_w = meter_w + ui.spacing().item_spacing.x * 2.0 + 7.0;
         let plots_w = (ui.available_width() - right_section_w).max(200.0);
         ui.allocate_ui_with_layout(
-            egui::vec2(plots_w, 185.0),
+            egui::vec2(plots_w, 160.0),
             egui::Layout::left_to_right(egui::Align::Min),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 12.0;
@@ -481,7 +488,7 @@ fn render_plots_and_vu(
             },
         );
         ui.separator();
-        render_vertical_stereo_vu_meter(ui, peak_l, peak_r, 180.0);
+        render_vertical_stereo_vu_meter(ui, peak_l, peak_r, 156.0);
     });
 }
 

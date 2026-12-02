@@ -84,6 +84,14 @@ pub(super) const EN: Translations = Translations {
     status_preset_deleted: "Preset deleted",
     status_preset_error: "Preset error",
     tooltip_reset_zoom: "Reset vertical zoom (±8.0 dB)",
+    limiter_label: "Limiter",
+    limiter_pre_gain: "Pre-Gain:",
+    limiter_threshold: "Threshold:",
+    limiter_ceiling: "Limit:",
+    tooltip_limiter: "Lookahead Brickwall Limiter",
+    tooltip_limiter_pre_gain: "Input drive before limiter detection (-24..+24 dB)",
+    tooltip_limiter_threshold: "Detection threshold where limiting engages (-30..0 dB)",
+    tooltip_limiter_ceiling: "Maximum output ceiling in dB (-24..0 dB)",
 };
 
 pub(super) const FR: Translations = Translations {
@@ -168,6 +176,14 @@ pub(super) const FR: Translations = Translations {
     status_preset_deleted: "Preset supprimé",
     status_preset_error: "Erreur de preset",
     tooltip_reset_zoom: "Réinitialiser le zoom vertical (±8.0 dB)",
+    limiter_label: "Limiteur",
+    limiter_pre_gain: "Pré-Gain :",
+    limiter_threshold: "Seuil :",
+    limiter_ceiling: "Plafond :",
+    tooltip_limiter: "Limiteur Brickwall Lookahead",
+    tooltip_limiter_pre_gain: "Gain d'entrée avant détection du limiteur (-24..+24 dB)",
+    tooltip_limiter_threshold: "Seuil de déclenchement de la limitation (-30..0 dB)",
+    tooltip_limiter_ceiling: "Plafond de sortie maximal en dB (-24..0 dB)",
 };
 
 pub(super) const DE: Translations = Translations {
@@ -245,6 +261,14 @@ pub(super) const DE: Translations = Translations {
     status_preset_deleted: "Preset gelöscht",
     status_preset_error: "Preset-Fehler",
     tooltip_reset_zoom: "Vertikalen Zoom zurücksetzen (±8.0 dB)",
+    limiter_label: "Begrenzer",
+    limiter_pre_gain: "Eingang:",
+    limiter_threshold: "Schwelle:",
+    limiter_ceiling: "Obergrenze:",
+    tooltip_limiter: "Lookahead-Brickwall-Limiter",
+    tooltip_limiter_pre_gain: "Eingangsverstärkung vor Limiter-Erkennung (-24..+24 dB)",
+    tooltip_limiter_threshold: "Schwellenwert für das Eingreifen des Limiters (-30..0 dB)",
+    tooltip_limiter_ceiling: "Maximaler Ausgangspegel in dB (-24..0 dB)",
 };
 
 pub(super) const ES: Translations = Translations {
@@ -329,4 +353,12 @@ pub(super) const ES: Translations = Translations {
     status_preset_deleted: "Preajuste eliminado",
     status_preset_error: "Error de preajuste",
     tooltip_reset_zoom: "Restablecer zoom vertical (±8.0 dB)",
+    limiter_label: "Limitador",
+    limiter_pre_gain: "Pre-Ganancia:",
+    limiter_threshold: "Umbral:",
+    limiter_ceiling: "Límite:",
+    tooltip_limiter: "Limitador Brickwall Lookahead",
+    tooltip_limiter_pre_gain: "Ganancia de entrada antes de la detección (-24..+24 dB)",
+    tooltip_limiter_threshold: "Umbral de detección donde actúa el limitador (-30..0 dB)",
+    tooltip_limiter_ceiling: "Techo máximo de salida en dB (-24..0 dB)",
 };

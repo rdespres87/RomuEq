@@ -463,7 +463,7 @@ pub fn render_interactive_frequency_response_plot(
         let slider_w = 18.0;
         let plot_w = (ui.available_width() - slider_w - ui.spacing().item_spacing.x).max(120.0);
 
-        ui.allocate_ui(egui::vec2(plot_w, 165.0), |ui| {
+        ui.allocate_ui(egui::vec2(plot_w, 143.0), |ui| {
             ui.scope(|ui| {
                 ui.visuals_mut().widgets.noninteractive.bg_stroke = egui::Stroke::new(
                     0.5,
@@ -475,7 +475,7 @@ pub fn render_interactive_frequency_response_plot(
                     .include_x(LOG_MAX_X)
                     .include_y(-zoom)
                     .include_y(zoom)
-                    .height(165.0)
+                    .height(143.0)
                     .allow_drag(false)
                     .allow_zoom(false)
                     .allow_scroll(false)
@@ -510,7 +510,7 @@ pub fn render_interactive_frequency_response_plot(
             });
         });
 
-        ui.spacing_mut().slider_width = 160.0;
+        ui.spacing_mut().slider_width = 138.0;
         let zoom_resp = ui
             .add(
                 egui::Slider::new(zoom_db, 3.0..=27.0)

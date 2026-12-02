@@ -93,6 +93,22 @@ pub fn fill_param_snapshot(
         param_id: ParamId(global::AUTO_GAIN_MODE),
         value: eq.global.auto_gain_mode.to_raw() as f32,
     });
+    vals.push(ParamValue {
+        param_id: ParamId(global::LIMITER_ENABLED),
+        value: if eq.global.limiter_enabled { 1.0 } else { 0.0 },
+    });
+    vals.push(ParamValue {
+        param_id: ParamId(global::LIMITER_PRE_GAIN_DB),
+        value: eq.global.limiter_pre_gain_db,
+    });
+    vals.push(ParamValue {
+        param_id: ParamId(global::LIMITER_THRESHOLD_DB),
+        value: eq.global.limiter_threshold_db,
+    });
+    vals.push(ParamValue {
+        param_id: ParamId(global::LIMITER_CEILING_DB),
+        value: eq.global.limiter_ceiling_db,
+    });
 
     for (i, b) in eq.bands.iter().enumerate().take(MAX_BANDS) {
         let base = 100 + (i as u32) * 100;

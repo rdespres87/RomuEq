@@ -31,6 +31,10 @@ pub mod global {
     pub const STEREO_MODE: u32 = 5;
     pub const AUTO_GAIN_COMPENSATION_DB: u32 = 6;
     pub const AUTO_GAIN_MODE: u32 = 7;
+    pub const LIMITER_ENABLED: u32 = 8;
+    pub const LIMITER_PRE_GAIN_DB: u32 = 9;
+    pub const LIMITER_THRESHOLD_DB: u32 = 10;
+    pub const LIMITER_CEILING_DB: u32 = 11;
 }
 
 /// Band parameter ID offsets (relative to band base).

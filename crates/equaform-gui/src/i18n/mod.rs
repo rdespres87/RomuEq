@@ -172,6 +172,14 @@ pub struct Translations {
     pub status_preset_deleted: &'static str,
     pub status_preset_error: &'static str,
     pub tooltip_reset_zoom: &'static str,
+    pub limiter_label: &'static str,
+    pub limiter_pre_gain: &'static str,
+    pub limiter_threshold: &'static str,
+    pub limiter_ceiling: &'static str,
+    pub tooltip_limiter: &'static str,
+    pub tooltip_limiter_pre_gain: &'static str,
+    pub tooltip_limiter_threshold: &'static str,
+    pub tooltip_limiter_ceiling: &'static str,
 }
 
 impl Translations {

@@ -39,7 +39,10 @@ pub use parameter::ParameterCommand;
 pub use parameter::ProcessingMode;
 pub use parameter::Slope;
 pub use parameter::StereoMode;
-pub use parameter::{band, global};
+pub use parameter::{
+    LIMITER_LOOKAHEAD_MS, LIMITER_MAX_LOOKAHEAD_SAMPLES, band, global,
+    limiter_latency_samples_for_rate,
+};
 pub use triple_buffer::{
     TripleBufferConsumer, TripleBufferProducer, create_triple_buffer, create_triple_buffer_with,
 };
@@ -572,6 +575,7 @@ mod tests {
                 stereo_mode: StereoMode::Stereo,
                 solo_mask: 0,
                 band_routing: [BandRouting::Stereo; MAX_BANDS],
+                ..GlobalParameters::default()
             },
             bands: [BandParameters {
                 enabled: false,

@@ -61,7 +61,7 @@ struct BandParamSpec {
     names: [&'static str; MAX_BANDS],
 }
 
-const GLOBAL_INFOS: [ParameterInfo; 6] = [
+const GLOBAL_INFOS: [ParameterInfo; 10] = [
     ParameterInfo {
         id: 1,
         name: "global.bypass",
@@ -127,6 +127,50 @@ const GLOBAL_INFOS: [ParameterInfo; 6] = [
             default: 0.0,
         },
         unit: "",
+    },
+    ParameterInfo {
+        id: 8,
+        name: "global.limiter_enabled",
+        param_type: ParameterType::Bool,
+        range: ParameterRange {
+            min: 0.0,
+            max: 1.0,
+            default: 0.0,
+        },
+        unit: "",
+    },
+    ParameterInfo {
+        id: 9,
+        name: "global.limiter_pre_gain_db",
+        param_type: ParameterType::Continuous,
+        range: ParameterRange {
+            min: -24.0,
+            max: 24.0,
+            default: 0.0,
+        },
+        unit: "dB",
+    },
+    ParameterInfo {
+        id: 10,
+        name: "global.limiter_threshold_db",
+        param_type: ParameterType::Continuous,
+        range: ParameterRange {
+            min: -30.0,
+            max: 0.0,
+            default: -1.0,
+        },
+        unit: "dB",
+    },
+    ParameterInfo {
+        id: 11,
+        name: "global.limiter_ceiling_db",
+        param_type: ParameterType::Continuous,
+        range: ParameterRange {
+            min: -24.0,
+            max: 0.0,
+            default: -0.3,
+        },
+        unit: "dB",
     },
 ];
 

@@ -29,3 +29,6 @@ pub use info::{
     validate_value,
 };
 pub use types::{AutoGainMode, BandRouting, FilterType, ProcessingMode, Slope, StereoMode};
+pub use types::{
+    LIMITER_LOOKAHEAD_MS, LIMITER_MAX_LOOKAHEAD_SAMPLES, limiter_latency_samples_for_rate,
+};

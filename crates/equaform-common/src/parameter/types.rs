@@ -267,3 +267,21 @@ impl AutoGainMode {
         }
     }
 }
+
+/// Fixed lookahead window in milliseconds for the post-EQ brickwall limiter.
+pub const LIMITER_LOOKAHEAD_MS: f32 = 5.0;
+
+/// Maximum pre-allocated lookahead samples (covers 5 ms up to 384 kHz).
+pub const LIMITER_MAX_LOOKAHEAD_SAMPLES: usize = 2048;
+
+/// Compute lookahead limiter latency in samples for `sample_rate`.
+#[inline]
+pub fn limiter_latency_samples_for_rate(sample_rate: f64) -> u32 {
+    let sr = if sample_rate.is_finite() && sample_rate > 0.0 {
+        sample_rate
+    } else {
+        48_000.0
+    };
+    ((sr * (LIMITER_LOOKAHEAD_MS as f64) / 1000.0).round() as u32)
+        .clamp(1, (LIMITER_MAX_LOOKAHEAD_SAMPLES - 1) as u32)
+}

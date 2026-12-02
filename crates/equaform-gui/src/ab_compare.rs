@@ -48,6 +48,10 @@ pub fn capture_eq_snapshot(snapshot: &ParamSnapshot) -> Vec<(ParamId, f32)> {
         global::AUTO_GAIN,
         global::PROCESSING_MODE,
         global::AUTO_GAIN_MODE,
+        global::LIMITER_ENABLED,
+        global::LIMITER_PRE_GAIN_DB,
+        global::LIMITER_THRESHOLD_DB,
+        global::LIMITER_CEILING_DB,
     ] {
         let id = ParamId(raw_id);
         if let Some(val) = snapshot.get(id) {
