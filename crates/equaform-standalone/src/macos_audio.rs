@@ -406,14 +406,44 @@ pub mod macos_impl {
         }
     }
 
-    /// Check whether the Equaform native driver bundle is present on the filesystem and up to date (version >= 2 / 1.1.0).
+    fn plist_key_matches(plist_content: &str, key: &str, expected_value: &str) -> bool {
+        plist_content
+            .find(key)
+            .and_then(|i| {
+                plist_content
+                    .get(i + key.len()..)?
+                    .trim_start()
+                    .strip_prefix(expected_value)
+            })
+            .is_some()
+    }
+
+    /// Returns true if the plist contains the expected Equaform driver version and identifier.
+    pub(super) fn plist_matches_expected_driver_version(plist_content: &str) -> bool {
+        plist_key_matches(
+            plist_content,
+            "<key>CFBundleShortVersionString</key>",
+            "<string>1.1.0</string>",
+        ) && plist_key_matches(
+            plist_content,
+            "<key>CFBundleIdentifier</key>",
+            "<string>com.equaform.audio.driver</string>",
+        )
+    }
+
+    /// Builds the osascript command that installs the driver and restarts CoreAudio.
+    pub(super) fn format_driver_install_script(escaped_pkg_path: &str) -> String {
+        format!(
+            "do shell script \"rm -rf /Library/Audio/Plug-Ins/HAL/RomuEq.driver /Library/Audio/Plug-Ins/HAL/Equaform.driver && installer -pkg '{escaped_pkg_path}' -target / && (killall coreaudiod || launchctl kickstart -k system/com.apple.audio.coreaudiod)\" with administrator privileges with prompt \"Equaform-8 wants to install its native CoreAudio driver 'Equaform-8'.\""
+        )
+    }
+
+    /// Check whether the Equaform native driver bundle is present on the filesystem and up to date (version 1.1.0).
     pub fn is_equaform_driver_installed_on_disk() -> bool {
         let plist_path = "/Library/Audio/Plug-Ins/HAL/Equaform.driver/Contents/Info.plist";
-        if let Ok(content) = std::fs::read_to_string(plist_path) {
-            content.contains("<string>1.1.0</string>") || content.contains("<string>2</string>")
-        } else {
-            false
-        }
+        std::fs::read_to_string(plist_path)
+            .map(|content| plist_matches_expected_driver_version(&content))
+            .unwrap_or(false)
     }
 
     /// Check whether the legacy RomuEq native driver bundle is present on the filesystem.
@@ -487,9 +517,7 @@ pub mod macos_impl {
             .replace('"', "\\\"")
             .replace('\'', "'\\''");
 
-        let script = format!(
-            "do shell script \"rm -rf /Library/Audio/Plug-Ins/HAL/RomuEq.driver /Library/Audio/Plug-Ins/HAL/Equaform.driver && installer -pkg '{escaped_pkg_path}' -target / && killall coreaudiod\" with administrator privileges with prompt \"Equaform-8 wants to install its native CoreAudio driver 'Equaform-8'.\""
-        );
+        let script = format_driver_install_script(&escaped_pkg_path);
 
         let output = std::process::Command::new("osascript")
             .arg("-e")
@@ -500,15 +528,15 @@ pub mod macos_impl {
         let _ = std::fs::remove_file(&tmp_path);
 
         if output.status.success() {
-            // Poll briefly until coreaudiod restarts and registers the virtual driver (up to 3s).
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+            // Poll until coreaudiod restarts and registers the virtual driver (up to 6s).
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(6);
             while std::time::Instant::now() < deadline {
                 if is_equaform_driver_available() {
-                    break;
+                    return Ok(());
                 }
                 std::thread::sleep(std::time::Duration::from_millis(100));
             }
-            Ok(())
+            Err("CoreAudio did not register the 'Equaform-8' driver after installation. Please restart CoreAudio or reboot your Mac.".to_string())
         } else {
             let stderr = String::from_utf8_lossy(&output.stderr);
             Err(format!(
@@ -568,12 +596,12 @@ pub mod macos_impl {
                 }
             }
 
-            // Look for "Equaform-8" (or legacy "RomuEq") virtual device, with a short micro-poll if HAL driver was just loaded
+            // Look for "Equaform-8" (or legacy "RomuEq") virtual device, polling briefly if HAL driver was just loaded.
             let mut target_virtual_device =
                 find_device_by_name("Equaform-8").or_else(|| find_device_by_name("RomuEq"));
             if target_virtual_device.is_none() && is_driver_installed_on_disk() {
-                for _ in 0..5 {
-                    std::thread::sleep(std::time::Duration::from_millis(20));
+                for _ in 0..10 {
+                    std::thread::sleep(std::time::Duration::from_millis(50));
                     target_virtual_device =
                         find_device_by_name("Equaform-8").or_else(|| find_device_by_name("RomuEq"));
                     if target_virtual_device.is_some() {
@@ -794,5 +822,38 @@ mod tests {
             p.parent()
                 .is_some_and(|parent| !parent.as_os_str().is_empty())
         );
+    }
+
+    #[test]
+    fn plist_matches_expected_driver_version_accepts_valid_plist() {
+        let plist = r#"<dict>
+            <key>CFBundleShortVersionString</key>
+            <string>1.1.0</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.equaform.audio.driver</string>
+        </dict>"#;
+        assert!(plist_matches_expected_driver_version(plist));
+    }
+
+    #[test]
+    fn plist_matches_expected_driver_version_rejects_old_or_unrelated_version() {
+        let plist = r#"<dict>
+            <key>CFBundleShortVersionString</key>
+            <string>1.0.0</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.equaform.audio.driver</string>
+            <key>CFBundleVersion</key>
+            <string>2</string>
+        </dict>"#;
+        assert!(!plist_matches_expected_driver_version(plist));
+    }
+
+    #[test]
+    fn format_driver_install_script_includes_coreaudiod_fallback() {
+        let script = format_driver_install_script("/tmp/Equaform-8.pkg");
+        assert!(script.contains("killall coreaudiod"));
+        assert!(script.contains("launchctl kickstart -k system/com.apple.audio.coreaudiod"));
+        assert!(script.contains("installer -pkg '/tmp/Equaform-8.pkg' -target /"));
+        assert!(script.contains("with administrator privileges"));
     }
 }

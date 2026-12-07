@@ -1,52 +1,88 @@
 #!/bin/bash
 # ==============================================================================
 # Uninstall-Equaform-Plugins.command
-# Clean uninstallation of Equaform-8 plugins, system presets, and package receipts
+# Complete uninstallation of Equaform-8 (Standalone App, HAL Driver, DAW Plugins)
 # ==============================================================================
 
 set -euo pipefail
 
 echo "============================================================"
-echo " Equaform-8 Plugins Uninstaller"
+echo " Equaform-8 Complete Uninstaller"
 echo "============================================================"
 echo ""
-echo "This script will remove Equaform-8 plugins from /Library/Audio/Plug-Ins/."
+echo "This script will remove:"
+echo "  - Standalone app (/Applications/Equaform-8.app)"
+echo "  - CoreAudio HAL virtual driver (Equaform.driver)"
+echo "  - AUv2 / VST3 / CLAP plugins (system & user)"
+echo "  - System presets and package receipts"
 echo "Administrator privileges are required."
 echo ""
 
 sudo -v || { echo "Authentication failed. Exiting."; exit 1; }
 
+echo "Stopping Equaform-8 if running..."
+pkill -x "Equaform-8" 2>/dev/null || true
+sleep 1
+
+echo "Removing standalone application..."
+sudo rm -rf "/Applications/Equaform-8.app"
+sudo rm -rf "/Applications/RomuEq.app"
+
+echo "Removing CoreAudio HAL virtual driver..."
+sudo rm -rf "/Library/Audio/Plug-Ins/HAL/Equaform.driver"
+sudo rm -rf "/Library/Audio/Plug-Ins/HAL/RomuEq.driver"
+sudo killall coreaudiod 2>/dev/null || sudo launchctl kickstart -k system/com.apple.audio.coreaudiod 2>/dev/null || true
+
 echo "Removing system-wide plugins..."
-sudo rm -rf "/Library/Audio/Plug-Ins/Components/Equaform-8.component"
-sudo rm -rf "/Library/Audio/Plug-Ins/VST3/Equaform-8.vst3"
-sudo rm -rf "/Library/Audio/Plug-Ins/CLAP/Equaform-8.clap"
-sudo rm -rf "/Library/Application Support/Equaform"
-
-echo "Forgetting package receipts..."
-for pkg in core au vst3 clap; do
-    sudo pkgutil --forget "com.equaform.audio.equalizer.pkg.${pkg}" 2>/dev/null || true
-done
-
-echo "Removing user-level plugins if present..."
-rm -rf "${HOME}/Library/Audio/Plug-Ins/Components/Equaform-8.component"
-rm -rf "${HOME}/Library/Audio/Plug-Ins/VST3/Equaform-8.vst3"
-rm -rf "${HOME}/Library/Audio/Plug-Ins/CLAP/Equaform-8.clap"
-
-echo "Refreshing CoreAudio registration..."
-for DIR in \
+for dir in \
     "/Library/Audio/Plug-Ins/Components" \
     "/Library/Audio/Plug-Ins/VST3" \
     "/Library/Audio/Plug-Ins/CLAP"; do
-    if [ -d "$DIR" ]; then
-        sudo touch "$DIR" 2>/dev/null || true
-    fi
+    sudo rm -rf "${dir}/Equaform-8."* "${dir}/RomuEq."* 2>/dev/null || true
+done
+sudo rm -rf "/Library/Application Support/Equaform"
+
+echo "Removing user-level plugins if present..."
+for dir in \
+    "${HOME}/Library/Audio/Plug-Ins/Components" \
+    "${HOME}/Library/Audio/Plug-Ins/VST3" \
+    "${HOME}/Library/Audio/Plug-Ins/CLAP"; do
+    rm -rf "${dir}/Equaform-8."* "${dir}/RomuEq."* 2>/dev/null || true
 done
 
+echo "Forgetting package receipts..."
+for pkg in core standalone au vst3 clap; do
+    sudo pkgutil --forget "com.equaform.audio.equalizer.pkg.${pkg}" 2>/dev/null || true
+done
+sudo pkgutil --forget "com.equaform.audio.driver.pkg" 2>/dev/null || true
+
+echo "Refreshing CoreAudio registration..."
+for dir in \
+    "/Library/Audio/Plug-Ins/Components" \
+    "/Library/Audio/Plug-Ins/VST3" \
+    "/Library/Audio/Plug-Ins/CLAP"; do
+    if [ -d "$dir" ]; then
+        sudo touch "$dir" 2>/dev/null || true
+    fi
+done
 sudo killall -9 AudioComponentRegistrar 2>/dev/null || true
 
 echo ""
-echo "Equaform-8 plugins have been successfully uninstalled."
-echo "Note: Your personal presets in ~/.equaform/presets/ were kept safe."
+read -r -p "Also remove personal presets & app state (~/.equaform)? [y/N] " answer
+case "$answer" in
+    [yY]|[yY][eE][sS])
+        rm -rf "${HOME}/.equaform"
+        rm -rf "${HOME}/Library/Caches/com.equaform."*
+        rm -rf "${HOME}/Library/Preferences/com.equaform."*
+        echo "Personal presets and app state removed."
+        ;;
+    *)
+        echo "Note: Your personal presets in ~/.equaform/presets/ were kept safe."
+        ;;
+esac
+
 echo ""
-read -p "Press [Enter] to exit..."
+echo "Equaform-8 has been completely uninstalled."
+echo ""
+read -r -p "Press [Enter] to exit..."
 exit 0

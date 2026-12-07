@@ -456,15 +456,13 @@ impl AudioStream {
                     println!("[AudioStream] Input stream started successfully!");
                     Ok(Some(stream))
                 }
-                Err(e) => {
-                    eprintln!("[AudioStream] Failed to play input stream: {e}");
-                    Ok(None)
-                }
+                Err(e) => Err(format!(
+                    "Failed to play input stream (check macOS Microphone permission): {e}"
+                )),
             },
-            Err(e) => {
-                eprintln!("[AudioStream] Failed to build input stream: {e}");
-                Ok(None)
-            }
+            Err(e) => Err(format!(
+                "Failed to build input stream (check macOS Microphone permission): {e}"
+            )),
         }
     }
 

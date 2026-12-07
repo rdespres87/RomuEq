@@ -64,6 +64,15 @@ pub fn run(app: impl GuiApp) -> eframe::Result {
     )
 }
 
+// Detects a virtual loopback input device by name priority.
+fn detect_virtual_input_device(in_devices: &[String]) -> Option<String> {
+    in_devices
+        .iter()
+        .find(|d| d.contains("Equaform"))
+        .or_else(|| in_devices.iter().find(|d| d.contains("RomuEq")))
+        .cloned()
+}
+
 /// A runner that bridges the GuiApp trait with eframe::App.
 struct StandaloneRunner<A: GuiApp> {
     app: A,
@@ -98,11 +107,7 @@ impl<A: GuiApp> StandaloneRunner<A> {
         let out_devices = audio::AudioStream::available_output_devices();
 
         // Detect virtual input bridge (Equaform prioritized, then legacy RomuEq)
-        let detected_in = in_devices
-            .iter()
-            .find(|d| d.contains("Equaform"))
-            .or_else(|| in_devices.iter().find(|d| d.contains("RomuEq")))
-            .cloned();
+        let detected_in = detect_virtual_input_device(&in_devices);
 
         // Detect real hardware output (restore last selected device if available, else built-in / external)
         let saved_out = load_saved_output_device();
@@ -147,17 +152,28 @@ impl<A: GuiApp> StandaloneRunner<A> {
             .as_ref()
             .map(|e| e.eq_parameters().global.bypass)
             .unwrap_or(false);
-        let (audio_active, status_message) = match audio_stream.start() {
-            Ok(()) => {
-                app.on_audio_started();
-                client.sample_rate = audio_stream.sample_rate();
-                let out_name = detected_out.as_deref().unwrap_or(t.output_slider);
-                (
-                    true,
-                    Some(format_audio_status(initial_bypassed, out_name, t)),
-                )
+        let (audio_active, status_message) = if cfg!(target_os = "macos") && detected_in.is_none()
+        {
+            (
+                false,
+                Some(format!(
+                    "{}: Equaform-8 virtual driver not detected (restart CoreAudio or reinstall driver)",
+                    t.status_stream_error
+                )),
+            )
+        } else {
+            match audio_stream.start() {
+                Ok(()) => {
+                    app.on_audio_started();
+                    client.sample_rate = audio_stream.sample_rate();
+                    let out_name = detected_out.as_deref().unwrap_or(t.output_slider);
+                    (
+                        true,
+                        Some(format_audio_status(initial_bypassed, out_name, t)),
+                    )
+                }
+                Err(e) => (false, Some(format!("{}: {e}", t.status_stream_error))),
             }
-            Err(e) => (false, Some(format!("{}: {e}", t.status_stream_error))),
         };
 
         let spectrum_config = equaform_analysis::SpectrumConfig::new(1024, 48000.0);
@@ -273,11 +289,24 @@ impl<A: GuiApp> StandaloneRunner<A> {
         }
 
         audio.set_muted(false);
+        if audio.selected_input_device().is_none() {
+            self.available_inputs = audio::AudioStream::available_input_devices();
+            audio.set_input_device(detect_virtual_input_device(&self.available_inputs));
+        }
+        if cfg!(target_os = "macos") && audio.selected_input_device().is_none() {
+            self.audio_active = false;
+            self.status_message = Some(format!(
+                "{}: Equaform-8 virtual driver not detected (restart CoreAudio or reinstall driver)",
+                t.status_audio_error
+            ));
+            return;
+        }
         if let Some(ref engine) = self.client.engine {
             let _ = audio.set_parameters(*engine.eq_parameters());
         }
         match audio.start() {
             Ok(()) => {
+                self.app.on_audio_started();
                 self.audio_active = true;
                 self.client.sample_rate = audio.sample_rate();
                 let out_name = audio.selected_output_device().unwrap_or(t.output_slider);
@@ -325,6 +354,11 @@ impl<A: GuiApp> StandaloneRunner<A> {
             WorkspaceAction::RefreshDevices => {
                 self.available_outputs = audio::AudioStream::available_output_devices();
                 self.available_inputs = audio::AudioStream::available_input_devices();
+                if let Some(ref mut audio) = self.audio_stream {
+                    if audio.selected_input_device().is_none() {
+                        audio.set_input_device(detect_virtual_input_device(&self.available_inputs));
+                    }
+                }
                 self.status_message = Some(t.status_devices_refreshed.to_string());
             }
             WorkspaceAction::ApplyPreset(name) => {
@@ -696,5 +730,26 @@ mod tests {
 
         let _ = std::fs::remove_file(&tmp);
         Ok(())
+    }
+
+    #[test]
+    fn detect_virtual_input_device_prefers_equaform_over_romueq() {
+        let devs = vec!["RomuEq-0".into(), "Equaform-8".into()];
+        assert_eq!(
+            detect_virtual_input_device(&devs).as_deref(),
+            Some("Equaform-8")
+        );
+    }
+
+    #[test]
+    fn detect_virtual_input_device_falls_back_to_romueq() {
+        let devs = vec!["Built-in Mic".into(), "RomuEq".into()];
+        assert_eq!(detect_virtual_input_device(&devs).as_deref(), Some("RomuEq"));
+    }
+
+    #[test]
+    fn detect_virtual_input_device_returns_none_when_absent() {
+        let devs = vec!["Built-in Mic".into(), "USB Audio".into()];
+        assert!(detect_virtual_input_device(&devs).is_none());
     }
 }

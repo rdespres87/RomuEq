@@ -177,7 +177,7 @@ killall -9 AudioComponentRegistrar
 Then restart Logic Pro.
 
 #### Q: How do I cleanly uninstall Equaform-8?
-Double-click `Uninstall-Equaform-Plugins.command` on the DMG. It will remove the components and system presets cleanly. Your personal presets in `~/.equaform/presets/` will remain safe.
+Double-click `Uninstall-Equaform-Plugins.command` on the DMG. It removes `Equaform-8.app`, the `Equaform.driver` CoreAudio HAL driver, all AUv2/VST3/CLAP plugins, system presets, and package receipts cleanly, and optionally asks whether to keep or remove `~/.equaform/presets/`.
 
 ---
 
