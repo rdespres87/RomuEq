@@ -29,9 +29,16 @@ sudo rm -rf "/Applications/Equaform-8.app"
 sudo rm -rf "/Applications/RomuEq.app"
 
 echo "Removing CoreAudio HAL virtual driver..."
+driver_present=0
+if [ -d "/Library/Audio/Plug-Ins/HAL/Equaform.driver" ] || [ -d "/Library/Audio/Plug-Ins/HAL/RomuEq.driver" ]; then
+    driver_present=1
+fi
 sudo rm -rf "/Library/Audio/Plug-Ins/HAL/Equaform.driver"
 sudo rm -rf "/Library/Audio/Plug-Ins/HAL/RomuEq.driver"
-sudo killall coreaudiod 2>/dev/null || sudo launchctl kickstart -k system/com.apple.audio.coreaudiod 2>/dev/null || true
+if [ "$driver_present" -eq 1 ]; then
+    echo "Restarting CoreAudio (a brief click on audio interfaces is normal)..."
+    sudo killall coreaudiod 2>/dev/null || sudo launchctl kickstart -k system/com.apple.audio.coreaudiod 2>/dev/null || true
+fi
 
 echo "Removing system-wide plugins..."
 for dir in \
