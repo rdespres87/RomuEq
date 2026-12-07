@@ -459,3 +459,12 @@ fn test_graceful_shutdown_ramps_audio_to_silence() {
     // After 150 ms (16 blocks of 512 samples @ 48 kHz), final samples must reach exact silence.
     assert!(data[1022].abs() < 1e-6 && data[1023].abs() < 1e-6);
 }
+
+#[test]
+fn test_reset_playback_flags_clears_muted_after_stop() {
+    let stream = AudioStream::new();
+    stream.set_muted(true);
+    assert!(stream.is_muted());
+    stream.reset_playback_flags_for_start();
+    assert!(!stream.is_muted());
+}

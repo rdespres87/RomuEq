@@ -190,6 +190,12 @@ impl AudioStream {
         self.is_muted.store(muted, Ordering::Release);
     }
 
+    /// Resets playback atomic flags (`is_muted = false`, `is_running = true`) before starting streams.
+    pub(crate) fn reset_playback_flags_for_start(&self) {
+        self.is_muted.store(false, Ordering::Release);
+        self.is_running.store(true, Ordering::Release);
+    }
+
     /// Returns `true` if output is currently muted.
     pub fn is_muted(&self) -> bool {
         self.is_muted.load(Ordering::Acquire)
@@ -486,7 +492,7 @@ impl AudioStream {
         self.param_producer = Some(param_producer);
         self.delivered_params = Some(self.current_params);
 
-        self.is_running.store(true, Ordering::Release);
+        self.reset_playback_flags_for_start();
         let mut engine = Box::new(EngineLifecycle::new());
         let _ = engine.prepare(sample_rate as f64, block_size, 2);
         engine.set_parameters(self.current_params);
