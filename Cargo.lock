@@ -1365,6 +1365,7 @@ dependencies = [
 name = "equaform-standalone"
 version = "1.4.0"
 dependencies = [
+ "cc",
  "coreaudio-sys",
  "cpal",
  "eframe",

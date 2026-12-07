@@ -46,6 +46,13 @@ pub mod macos_impl {
         fn write(fd: i32, buf: *const u8, count: usize) -> isize;
         fn close(fd: i32) -> i32;
         fn signal(sig: i32, handler: extern "C" fn(i32)) -> usize;
+        fn equaform_ensure_mic_permission() -> bool;
+    }
+
+    /// Ensures macOS TCC Microphone permission is resolved before opening CPAL streams.
+    pub fn ensure_microphone_permission() -> bool {
+        // SAFETY: `equaform_ensure_mic_permission` takes no pointers and returns a C `bool`.
+        unsafe { equaform_ensure_mic_permission() }
     }
 
     extern "C" fn handle_termination_signal(sig: i32) {

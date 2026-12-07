@@ -58,6 +58,11 @@ fn main() {
                 eprintln!("[Equaform-8] Installation of EquaformDriver skipped or failed: {e}");
             }
         }
+        if !macos_audio::ensure_microphone_permission() {
+            eprintln!(
+                "[Equaform-8] macOS Microphone permission not granted; input capture will remain inactive."
+            );
+        }
         Arc::new(Mutex::new(macos_audio::SystemAudioRoutingGuard::prepare()))
     };
 
