@@ -5,7 +5,7 @@
 
 #define MyAppName "Equaform-8 DAW Plugins"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.4.0"
+  #define MyAppVersion "1.4.1"
 #endif
 #define MyAppPublisher "Equaform Audio"
 #define MyAppURL "https://github.com/rdespres87/RomuEq"

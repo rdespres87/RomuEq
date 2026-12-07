@@ -1,6 +1,6 @@
-# Equaform-8 — Windows DAW Plugins Beta Testing Guide
+# Equaform-8 — Windows DAW Plugins Guide
 
-Welcome to the **Equaform-8** Windows beta test! This guide provides comprehensive instructions for installation, DAW plugin rescanning, graphics acceleration, and feedback testing on 64-bit Windows 10 and 11.
+Welcome to **Equaform-8** for Windows! This guide provides comprehensive instructions for installation, DAW plugin rescanning, graphics acceleration, and verification on 64-bit Windows 10 and 11.
 
 ---
 

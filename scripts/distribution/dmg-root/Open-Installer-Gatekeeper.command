@@ -1,7 +1,7 @@
 #!/bin/bash
 # ==============================================================================
 # Open-Installer-Gatekeeper.command
-# Equaform-8 Beta Helper: Copies installer to writable temp folder,
+# Equaform-8 Installer Helper: Copies installer to writable temp folder,
 # removes quarantine attribute, and launches installer.
 # ==============================================================================
 

@@ -1,15 +1,15 @@
-# Equaform-8 — macOS DAW Plugins Beta Testing Guide
+# Equaform-8 — macOS DAW Plugins Guide
 
-Welcome to the **Equaform-8** beta test! This guide walks you through the installation, DAW rescan procedures, security/Gatekeeper handling, and testing checklist for macOS.
+Welcome to **Equaform-8**! This guide walks you through the installation, DAW rescan procedures, security/Gatekeeper handling, and verification checklist for macOS.
 
-> **System Requirements:** Apple Silicon Mac (M1/M2/M3/M4) running macOS 12.0 Monterey or later. (This beta package compiles thin `arm64` binaries optimized for Apple Silicon).
+> **System Requirements:** Apple Silicon Mac (M1/M2/M3/M4) running macOS 12.0 Monterey or later. (This package compiles thin `arm64` binaries optimized for Apple Silicon).
 
 ---
 
 ## 1. 3-Minute QuickStart
 
-1. **Mount the disk image:** Double-click `Equaform-8-Plugins-v1.0.0.dmg`.
-2. **Launch the Installer:** Double-click `Equaform-8-Plugins-Installer.pkg`.
+1. **Mount the disk image:** Double-click `Equaform-8-v1.4.1.dmg`.
+2. **Launch the Installer:** Double-click `Equaform-8-Installer.pkg`.
    - *If blocked by macOS Gatekeeper, see Section 2 below.*
 3. **Open your DAW:** Start your digital audio workstation (Logic Pro, Ableton Live, Bitwig Studio, Reaper, Cubase) and insert **Equaform-8** on any track.
 
@@ -17,10 +17,10 @@ Welcome to the **Equaform-8** beta test! This guide walks you through the instal
 
 ## 2. macOS Gatekeeper & Security Notice
 
-Because this is a private beta build without a commercial Apple Developer ID notarization, macOS security will flag the installer package as unverified on first open.
+Because this build is distributed without commercial Apple Developer ID notarization, macOS security will flag the installer package as unverified on first open.
 
 ### Method A: macOS 13 (Ventura) & macOS 14 (Sonoma)
-1. **Right-click** (or hold `Control` and click) on `Equaform-8-Plugins-Installer.pkg`.
+1. **Right-click** (or hold `Control` and click) on `Equaform-8-Installer.pkg`.
 2. Select **Open** from the context menu.
 3. In the warning dialog that appears, click the **Open** button.
 
@@ -181,4 +181,4 @@ Double-click `Uninstall-Equaform-Plugins.command` on the DMG. It removes `Equafo
 
 ---
 
-*Thank you for being part of the Equaform-8 beta program!*
+*Thank you for using Equaform-8!*

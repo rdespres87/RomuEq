@@ -1,5 +1,5 @@
 ================================================================================
- EQUAFORM-8 DAW PLUGINS — BETA TESTER QUICKSTART
+ EQUAFORM-8 DAW PLUGINS — QUICKSTART GUIDE
 ================================================================================
 
 Thank you for testing Equaform-8!

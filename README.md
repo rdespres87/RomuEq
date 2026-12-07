@@ -127,10 +127,10 @@ auval -v aufx Eqf8 Eqfm
 ### Combined Distribution DMG (Plugins + Standalone)
 
 ```bash
-./scripts/package-distribution-plugins.sh 1.4.0
+./scripts/package-distribution-plugins.sh 1.4.1
 ```
 
-This generates `target/release/dist/Equaform-8-v1.4.0.dmg` (and its `.sha256` checksum) containing the unified installer (`Equaform-8-Installer.pkg` for `Equaform-8.app`, `Equaform.driver`, `AUv2`, `VST3`, `CLAP`, factory presets, and the uninstaller), the standalone `Equaform-8.app` bundle, and `Uninstall-Equaform-Plugins.command`.
+This generates `target/release/dist/Equaform-8-v1.4.1.dmg` (and its `.sha256` checksum) containing the unified installer (`Equaform-8-Installer.pkg` for `Equaform-8.app`, `Equaform.driver`, `AUv2`, `VST3`, `CLAP`, factory presets, and the uninstaller), the standalone `Equaform-8.app` bundle, and `Uninstall-Equaform-Plugins.command`.
 
 ## macOS Installation & Uninstallation
 

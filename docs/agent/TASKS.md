@@ -138,3 +138,6 @@
   - [x] RT-safe 5 ms stereo-linked `LookaheadLimiter` (`O(1)` monotonic deque, 15 ms bypass crossfade, PDC latency, 65 DAW params) (`91f9ae1`, `1c83027`)
   - [x] Continuous EQ zoom, `+6 dB` gain cap, spectrum peak-hold fade-out & decay speed selector (`Off`/`Fast`/`Med`/`Slow`) (`c6a75b2`, `fc22ca4`)
   - [x] Fixed `1180x485` standalone window, zero-alloc `SpectrumPeakHold::update`, and 40-char SHA-pinned GitHub Actions (`28dd8de`, `d2b8f84`, `c6ae060`)
+- [x] v1.4.1 "macOS Audio & Installer Hardening" Release (Maturity Audit 9.8/10, 0 P0s, 0 P1s, 0 P2s):
+  - [x] macOS HAL/TCC/uninstaller hardening (`f0158cb`), `README.md` macOS install/uninstall & CoreAudio troubleshooting (`b66fefc`), and GA packaging branding
+  - [x] Pre-release maturity audit (`9.8/10`), `594` tests, `92.06%` core line coverage, `cargo fmt` CI fix, `cargo deny` clean, and `v1.4.1` version bump

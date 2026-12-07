@@ -1,5 +1,5 @@
 ================================================================================
- EQUAFORM-8 DAW PLUGINS — WINDOWS BETA TESTER QUICKSTART
+ EQUAFORM-8 DAW PLUGINS — WINDOWS QUICKSTART GUIDE
 ================================================================================
 
 Thank you for testing Equaform-8 on Windows!
@@ -12,7 +12,7 @@ SYSTEM REQUIREMENTS:
 
 QUICK INSTALLATION:
 -------------------
-1. Run "Equaform-8-Plugins-Windows-v1.0.0.exe".
+1. Run "Equaform-8-Plugins-Windows-v1.4.1.exe".
 2. Select your desired formats (VST3, CLAP, and Factory Presets).
 3. Complete the setup wizard (administrator privileges required).
 4. Launch your DAW (Ableton Live, Cubase, Studio One, Bitwig, Reaper, FL Studio).
@@ -34,4 +34,4 @@ Your custom user presets in %APPDATA%\Equaform\presets\ will be safely preserved
 FEEDBACK & HELP:
 ----------------
 Please review "TEST_GUIDE_WINDOWS.md" for DAW-specific scan tips and our
-structured beta feedback checklist.
+structured verification checklist.

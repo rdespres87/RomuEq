@@ -1,6 +1,6 @@
 # Equaform-8 (RomuEq) - Agent Handoff
 
-Date: 2026-11-27 | Branch: `main` | Workspace: 9-crate Rust
+Date: 2026-12-07 | Branch: `main` (ahead of `origin/main`) | Workspace: 9-crate Rust
 
 ## Current State
 
@@ -16,6 +16,7 @@ Date: 2026-11-27 | Branch: `main` | Workspace: 9-crate Rust
   - Zero-alloc UPOLS stereo/M-S convolver (`equaform-dsp/src/linear_phase/`) + latency-aligned dry bypass & 10 ms mode crossfade (`equaform-engine`)
   - 61 DAW params (`ParamId(4)` `Processing Mode`) + `CLAP_EXT_LATENCY` PDC reporting (`equaform-plugin`)
   - Master bar 3-mode selector, live latency tooltips, Undo/Redo, A/B Compare, EN/FR/DE/ES i18n, and `README.md` diagram
+- `v1.4.1` ("macOS Audio & Installer Hardening") is ready for release (maturity audit **9.8/10**, **0 P0s/P1s/P2s**): macOS HAL/TCC/uninstaller hardening (`f0158cb`), `README.md` CoreAudio troubleshooting (`b66fefc`), GA packaging branding, `cargo fmt` CI fix, and `v1.4.1` version bump.
 - Unstaged artifact `crates/equaform-standalone/resources/EquaformDriver.pkg` may appear after `cargo test`; keep unstaged.
 
 ## Verified Metrics
@@ -24,9 +25,10 @@ Date: 2026-11-27 | Branch: `main` | Workspace: 9-crate Rust
 |---|---|
 | `cargo fmt --all -- --check` | PASS |
 | `cargo clippy --workspace --all-targets -- -D warnings -D clippy::undocumented_unsafe_blocks` | 0 warnings |
-| `cargo test --workspace` | 565 passed, 0 failed, 2 ignored |
+| `cargo test --workspace` | 594 passed, 0 failed, 2 ignored |
 | `cargo deny check` | PASS (`advisories/bans/licenses/sources ok`) |
-| `cargo llvm-cov` (core crates) | 91.72% lines / 92.83% regions (>= 90% CI gate) |
+| `cargo llvm-cov` (core crates) | 92.06% lines / 92.72% regions (>= 90% CI gate) |
+| `cargo check --target x86_64-pc-windows-msvc -p equaform-plugin` | PASS |
 | `auval -v aufx Eqf8 Eqfm` | `AU VALIDATION SUCCEEDED` |
 
 ## Operational Invariants
@@ -38,4 +40,4 @@ Date: 2026-11-27 | Branch: `main` | Workspace: 9-crate Rust
 
 ## Next Logical Actions
 
-1. Commit `v1.4.0` release bump (`Gate A`), tag `v1.4.0`, and push `main` + `v1.4.0` to `origin` (`Gate B`) to trigger `.github/workflows/release.yml` (macOS DMG + Windows Inno Setup EXE).
+1. Rebuild macOS DMG (`./scripts/package-distribution-plugins.sh 1.4.1`) if distributing locally, commit `v1.4.1` release bump (`Gate A`), and push `main` + tag `v1.4.1` to `origin` (`Gate B`) to turn GitHub CI green and trigger `.github/workflows/release.yml`.

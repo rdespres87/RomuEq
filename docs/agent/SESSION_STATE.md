@@ -1,13 +1,13 @@
 # Equaform-8 (RomuEq) - Session State
 
 **Date:** 2026-12-07
-**Version:** v1.4.0 ("Lookahead Limiter & Precision Workflow", release prep) — `v1.1.1` live on GitHub Releases
+**Version:** v1.4.1 ("macOS Audio & Installer Hardening", release prep) — `v1.4.0` live on GitHub Releases
 **Maturity Audit:** **9.8 / 10** (**0 P0s, 0 P1s, 0 P2s**, 0 `allow(clippy::)`, 0 prod files > 1,000 LOC, 0 stale comments)
 
 ## Release Assets
 
-- `Equaform-8-v1.4.0.dmg` + `.dmg.sha256` (macOS Apple Silicon)
-- `Equaform-8-Plugins-Windows-v1.4.0.exe` + `.exe.sha256` (Windows x64)
+- `Equaform-8-v1.4.1.dmg` + `.dmg.sha256` (macOS Apple Silicon)
+- `Equaform-8-Plugins-Windows-v1.4.1.exe` + `.exe.sha256` (Windows x64)
 
 ## Platform Scope
 
@@ -20,7 +20,7 @@
 - `cargo clippy --workspace --all-targets -- -D warnings -D clippy::undocumented_unsafe_blocks`: 0 warnings
 - `cargo fmt --all -- --check`: clean
 - `cargo deny check`: PASS (`advisories ok, bans ok, licenses ok, sources ok`)
-- `cargo llvm-cov` core crates (`common`, `dsp`, `analysis`, `engine`): **92.03% lines / 92.70% regions** (>= 90% CI gate)
+- `cargo llvm-cov` core crates (`common`, `dsp`, `analysis`, `engine`): **92.06% lines / 92.72% regions** (>= 90% CI gate)
 - Apple `auval -v aufx Eqf8 Eqfm`: `AU VALIDATION SUCCEEDED` (61 DAW params + `CLAP_EXT_LATENCY` bridged to AUv2)
 - Criterion stereo SIMD biquad (`equaform-dsp`): -49.5% to -54.2% latency (~2.0x-2.2x throughput, `#![forbid(unsafe_code)]`)
 
@@ -46,6 +46,9 @@
 
 | SHA | Summary |
 |-----|---------|
+| `b66fefc` | `docs(readme): document macOS install, uninstall, and CoreAudio troubleshooting` (local) |
+| `f0158cb` | `fix(packaging,standalone): harden macOS HAL install/uninstall and TCC audio routing` (local) |
+| `ab8e46a` | `chore(release): update serde_json for security advisories and sync v1.4.0 release docs` (local) |
 | `eb4621c` | `fix(packaging): restart coreaudiod only when HAL driver is present in macOS uninstaller` (local) |
 | `408aff5` | `fix(standalone): pre-flight macOS microphone TCC permission before starting audio streams` (local) |
 | `21d080a` | `fix(gui,standalone): stop paused stream on output switch and shorten driver-missing status` (local) |

@@ -61,7 +61,7 @@ pub use processor::EquaformAudioProcessor;
 fn get_descriptor() -> PluginDescriptor {
     PluginDescriptor::new("com.equaform.audio.equalizer", "Equaform-8")
         .with_vendor("Equaform Audio")
-        .with_version("1.4.0")
+        .with_version("1.4.1")
         .with_description("High-Precision 8-Band Parametric Equalizer")
 }
 
@@ -902,10 +902,10 @@ mod tests {
         assert!(shared.take_latency_changed());
         assert!(!shared.take_latency_changed());
 
-        // Descriptor reports v1.4.0
+        // Descriptor reports v1.4.1
         assert_eq!(
             get_descriptor().version().map(|v| v.to_str().ok()),
-            Some(Some("1.4.0"))
+            Some(Some("1.4.1"))
         );
     }
 
