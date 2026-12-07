@@ -12,7 +12,7 @@ equaform-dsp.workspace = true
 equaform-engine.workspace = true
 equaform-analysis.workspace = true
 egui = { version = "0.31" }
-egui_plot = { version = "0.31" }
+egui_plot = { version = "0.39" }
 eframe = { version = "0.31", features = ["default_fonts"], optional = true }
 cpal = { version = "0.15", optional = true }
 
