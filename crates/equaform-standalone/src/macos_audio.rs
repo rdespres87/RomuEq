@@ -55,6 +55,15 @@ pub mod macos_impl {
         unsafe { equaform_ensure_mic_permission() }
     }
 
+    /// Notify the user when macOS Microphone permission was denied and offer to open System Settings.
+    pub fn prompt_microphone_settings_if_denied() {
+        let script = r#"if button returned of (display alert "Equaform-8 — Microphone Access Required" message "macOS denied audio capture permission for Equaform-8. Enable Equaform-8 in System Settings > Privacy & Security > Microphone, then relaunch Equaform-8." buttons {"Open Settings", "OK"} default button "Open Settings") is "Open Settings" then do shell script "open x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone""#;
+        let _ = std::process::Command::new("osascript")
+            .arg("-e")
+            .arg(script)
+            .output();
+    }
+
     extern "C" fn handle_termination_signal(sig: i32) {
         let fd = SIGNAL_PIPE_WRITE_FD.load(Ordering::Relaxed);
         if fd >= 0 {
@@ -441,7 +450,7 @@ pub mod macos_impl {
     /// Builds the osascript command that installs the driver and restarts CoreAudio.
     pub(super) fn format_driver_install_script(escaped_pkg_path: &str) -> String {
         format!(
-            "do shell script \"rm -rf /Library/Audio/Plug-Ins/HAL/RomuEq.driver /Library/Audio/Plug-Ins/HAL/Equaform.driver && installer -pkg '{escaped_pkg_path}' -target / && (killall coreaudiod || launchctl kickstart -k system/com.apple.audio.coreaudiod)\" with administrator privileges with prompt \"Equaform-8 wants to install its native CoreAudio driver 'Equaform-8'.\""
+            "do shell script \"rm -rf /Library/Audio/Plug-Ins/HAL/RomuEq.driver /Library/Audio/Plug-Ins/HAL/Equaform.driver && installer -pkg '{escaped_pkg_path}' -target / && (launchctl kickstart -k system/com.apple.audio.coreaudiod || killall coreaudiod)\" with administrator privileges with prompt \"Equaform-8 wants to install its native CoreAudio driver 'Equaform-8'.\""
         )
     }
 
@@ -535,13 +544,22 @@ pub mod macos_impl {
         let _ = std::fs::remove_file(&tmp_path);
 
         if output.status.success() {
-            // Poll until coreaudiod restarts and registers the virtual driver (up to 6s).
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(6);
+            // Poll until coreaudiod restarts, registers the virtual driver, and settles physical devices (up to 8s).
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+            let mut driver_seen_at: Option<std::time::Instant> = None;
             while std::time::Instant::now() < deadline {
                 if is_equaform_driver_available() {
-                    return Ok(());
+                    let first_seen = *driver_seen_at.get_or_insert_with(std::time::Instant::now);
+                    if find_physical_output_device().is_some()
+                        || first_seen.elapsed() >= std::time::Duration::from_secs(2)
+                    {
+                        return Ok(());
+                    }
                 }
                 std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            if is_equaform_driver_available() {
+                return Ok(());
             }
             Err("CoreAudio did not register the 'Equaform-8' driver after installation. Please restart CoreAudio or reboot your Mac.".to_string())
         } else {
@@ -606,12 +624,23 @@ pub mod macos_impl {
             // Look for "Equaform-8" (or legacy "RomuEq") virtual device, polling briefly if HAL driver was just loaded.
             let mut target_virtual_device =
                 find_device_by_name("Equaform-8").or_else(|| find_device_by_name("RomuEq"));
-            if target_virtual_device.is_none() && is_driver_installed_on_disk() {
-                for _ in 0..10 {
+            if (target_virtual_device.is_none() || guard.original_device_id.is_none())
+                && is_driver_installed_on_disk()
+            {
+                for _ in 0..20 {
                     std::thread::sleep(std::time::Duration::from_millis(50));
-                    target_virtual_device =
-                        find_device_by_name("Equaform-8").or_else(|| find_device_by_name("RomuEq"));
-                    if target_virtual_device.is_some() {
+                    if target_virtual_device.is_none() {
+                        target_virtual_device = find_device_by_name("Equaform-8")
+                            .or_else(|| find_device_by_name("RomuEq"));
+                    }
+                    if guard.original_device_id.is_none() {
+                        if let Some((phys_id, phys_name)) = find_physical_output_device() {
+                            guard.original_device_id = Some(phys_id);
+                            guard.original_device_name = Some(phys_name);
+                            RESTORE_DEVICE_ID.store(phys_id, Ordering::Release);
+                        }
+                    }
+                    if target_virtual_device.is_some() && guard.original_device_id.is_some() {
                         break;
                     }
                 }

@@ -58,26 +58,34 @@ fn main() {
                 eprintln!("[Equaform-8] Installation of EquaformDriver skipped or failed: {e}");
             }
         }
-        if !macos_audio::ensure_microphone_permission() {
+        let mic_granted = macos_audio::ensure_microphone_permission();
+        if !mic_granted {
             eprintln!(
-                "[Equaform-8] macOS Microphone permission not granted; input capture will remain inactive."
+                "[Equaform-8] macOS Microphone permission not granted; skipping system audio routing."
             );
+            macos_audio::prompt_microphone_settings_if_denied();
+            None
+        } else {
+            Some(Arc::new(Mutex::new(
+                macos_audio::SystemAudioRoutingGuard::prepare(),
+            )))
         }
-        Arc::new(Mutex::new(macos_audio::SystemAudioRoutingGuard::prepare()))
     };
 
     let mut app = EquaformApp::new();
     #[cfg(target_os = "macos")]
     {
-        app.audio_guard = Some(Arc::clone(&audio_guard));
+        app.audio_guard = audio_guard.clone();
     }
     let result = standalone::run(app);
 
     #[cfg(target_os = "macos")]
     {
         // Restore system audio immediately when GUI closes
-        if let Ok(mut guard) = audio_guard.lock() {
-            guard.restore();
+        if let Some(ref guard) = audio_guard {
+            if let Ok(mut guard) = guard.lock() {
+                guard.restore();
+            }
         }
     }
 

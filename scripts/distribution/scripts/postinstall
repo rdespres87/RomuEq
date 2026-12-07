@@ -10,6 +10,7 @@ echo "[postinstall] Configuring Equaform-8 DAW Plugins..."
 echo "[postinstall] Stripping quarantine attributes from audio plugins and standalone app..."
 for BUNDLE in \
     "/Applications/Equaform-8.app" \
+    "/Library/Audio/Plug-Ins/HAL/Equaform.driver" \
     "/Library/Audio/Plug-Ins/Components/Equaform-8.component" \
     "/Library/Audio/Plug-Ins/VST3/Equaform-8.vst3" \
     "/Library/Audio/Plug-Ins/CLAP/Equaform-8.clap"; do
@@ -34,6 +35,34 @@ done
 # immediately scan and register the new/updated AUv2 component
 echo "[postinstall] Refreshing CoreAudio AudioComponentRegistrar..."
 killall -9 AudioComponentRegistrar 2>/dev/null || true
+
+# 3b. Remove legacy RomuEq HAL driver and restart CoreAudio only if Equaform.driver changed or legacy driver was present
+LEGACY_DRIVER_REMOVED=0
+if [ -d "/Library/Audio/Plug-Ins/HAL/RomuEq.driver" ]; then
+    rm -rf "/Library/Audio/Plug-Ins/HAL/RomuEq.driver"
+    LEGACY_DRIVER_REMOVED=1
+fi
+
+PREV_DRIVER_HASH_FILE="/var/run/equaform_driver_prev.sha256"
+PREV_HASH=""
+if [ -f "$PREV_DRIVER_HASH_FILE" ]; then
+    PREV_HASH=$(cat "$PREV_DRIVER_HASH_FILE" 2>/dev/null || true)
+    rm -f "$PREV_DRIVER_HASH_FILE"
+fi
+
+if [ -f "/Library/Audio/Plug-Ins/HAL/Equaform.driver/Contents/MacOS/Equaform" ]; then
+    NEW_HASH=$(shasum -a 256 "/Library/Audio/Plug-Ins/HAL/Equaform.driver/Contents/MacOS/Equaform" | awk '{print $1}' || true)
+    if [ "$LEGACY_DRIVER_REMOVED" -eq 1 ] || [ -z "$PREV_HASH" ] || [ "$PREV_HASH" != "$NEW_HASH" ]; then
+        echo "[postinstall] Restarting CoreAudio for updated Equaform.driver..."
+        launchctl kickstart -k system/com.apple.audio.coreaudiod 2>/dev/null || killall coreaudiod 2>/dev/null || true
+    else
+        echo "[postinstall] Equaform.driver unchanged; skipping CoreAudio restart."
+    fi
+fi
+
+if [ -f "/Library/Application Support/Equaform/Uninstall-Equaform-Plugins.command" ]; then
+    chmod 755 "/Library/Application Support/Equaform/Uninstall-Equaform-Plugins.command" 2>/dev/null || true
+fi
 
 # 4. Synchronize factory presets into the active console user's ~/.equaform/presets/
 CONSOLE_USER=$(stat -f '%Su' /dev/console 2>/dev/null || echo "")

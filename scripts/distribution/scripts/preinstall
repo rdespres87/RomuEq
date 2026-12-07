@@ -4,7 +4,24 @@ set -euo pipefail
 # preinstall script for Equaform-8 DAW Plugins Installer
 # Runs with root privileges during macOS installation
 
+if pgrep -x "Equaform-8" >/dev/null 2>&1; then
+    echo "[preinstall] Stopping running Equaform-8 instance..."
+    pkill -x "Equaform-8" 2>/dev/null || true
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+        pgrep -x "Equaform-8" >/dev/null 2>&1 || break
+        sleep 0.2
+    done
+    pkill -9 -x "Equaform-8" 2>/dev/null || true
+fi
+
 echo "[preinstall] Purging any legacy RomuEq or obsolete Equaform-8 installations..."
+
+# Record current Equaform.driver binary hash so postinstall can skip CoreAudio restart if unchanged
+PREV_DRIVER_HASH_FILE="/var/run/equaform_driver_prev.sha256"
+rm -f "$PREV_DRIVER_HASH_FILE"
+if [ -f "/Library/Audio/Plug-Ins/HAL/Equaform.driver/Contents/MacOS/Equaform" ]; then
+    (umask 077 && shasum -a 256 "/Library/Audio/Plug-Ins/HAL/Equaform.driver/Contents/MacOS/Equaform" | awk '{print $1}' > "$PREV_DRIVER_HASH_FILE") 2>/dev/null || rm -f "$PREV_DRIVER_HASH_FILE"
+fi
 
 # Remove obsolete plugin bundles from system library
 rm -rf "/Library/Audio/Plug-Ins/Components/RomuEq.component"

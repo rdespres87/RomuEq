@@ -162,6 +162,8 @@ if [[ "${PRESET_COUNT}" -lt 15 ]]; then
     exit 1
 fi
 echo "    Exported ${PRESET_COUNT} factory presets successfully."
+cp "${DIST_RESOURCES_DIR}/dmg-root/Uninstall-Equaform-Plugins.command" "${PKG_STAGING_DIR}/root-core/Library/Application Support/Equaform/"
+chmod 755 "${PKG_STAGING_DIR}/root-core/Library/Application Support/Equaform/Uninstall-Equaform-Plugins.command"
 
 # --- Step 7: Build Component Packages (pkgbuild) ---
 echo "==> [7/9] Building modular component packages (pkgbuild)..."
@@ -178,9 +180,14 @@ pkgbuild \
     --install-location "/" \
     "${PKG_STAGING_DIR}/components/equaform-core.pkg"
 
-# 7b. Standalone Application package (/Applications/Equaform-8.app)
+# 7b. Standalone Application + CoreAudio HAL Driver package
 mkdir -p "${PKG_STAGING_DIR}/root-standalone/Applications"
 cp -R "${APP_BUNDLE}" "${PKG_STAGING_DIR}/root-standalone/Applications/"
+HAL_DRIVER_BUNDLE="${ROOT_DIR}/target/driver-build/pkgroot/Library/Audio/Plug-Ins/HAL/Equaform.driver"
+if [[ -d "${HAL_DRIVER_BUNDLE}" ]]; then
+    mkdir -p "${PKG_STAGING_DIR}/root-standalone/Library/Audio/Plug-Ins/HAL"
+    cp -R "${HAL_DRIVER_BUNDLE}" "${PKG_STAGING_DIR}/root-standalone/Library/Audio/Plug-Ins/HAL/"
+fi
 pkgbuild \
     --root "${PKG_STAGING_DIR}/root-standalone" \
     --identifier "${BUNDLE_IDENTIFIER_BASE}.pkg.standalone" \

@@ -21,8 +21,14 @@ echo ""
 sudo -v || { echo "Authentication failed. Exiting."; exit 1; }
 
 echo "Stopping Equaform-8 if running..."
-pkill -x "Equaform-8" 2>/dev/null || true
-sleep 1
+if pgrep -x "Equaform-8" >/dev/null 2>&1; then
+    pkill -x "Equaform-8" 2>/dev/null || true
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+        pgrep -x "Equaform-8" >/dev/null 2>&1 || break
+        sleep 0.2
+    done
+    pkill -9 -x "Equaform-8" 2>/dev/null || true
+fi
 
 echo "Removing standalone application..."
 sudo rm -rf "/Applications/Equaform-8.app"
@@ -37,7 +43,7 @@ sudo rm -rf "/Library/Audio/Plug-Ins/HAL/Equaform.driver"
 sudo rm -rf "/Library/Audio/Plug-Ins/HAL/RomuEq.driver"
 if [ "$driver_present" -eq 1 ]; then
     echo "Restarting CoreAudio (a brief click on audio interfaces is normal)..."
-    sudo killall coreaudiod 2>/dev/null || sudo launchctl kickstart -k system/com.apple.audio.coreaudiod 2>/dev/null || true
+    sudo launchctl kickstart -k system/com.apple.audio.coreaudiod 2>/dev/null || sudo killall coreaudiod 2>/dev/null || true
 fi
 
 echo "Removing system-wide plugins..."
@@ -62,6 +68,9 @@ for pkg in core standalone au vst3 clap; do
     sudo pkgutil --forget "com.equaform.audio.equalizer.pkg.${pkg}" 2>/dev/null || true
 done
 sudo pkgutil --forget "com.equaform.audio.driver.pkg" 2>/dev/null || true
+
+echo "Resetting macOS Microphone permission..."
+tccutil reset Microphone "com.equaform.audio.equalizer.app" 2>/dev/null || true
 
 echo "Refreshing CoreAudio registration..."
 for dir in \
