@@ -130,7 +130,64 @@ auval -v aufx Eqf8 Eqfm
 ./scripts/package-distribution-plugins.sh 1.4.0
 ```
 
-This generates `target/release/dist/Equaform-8-v1.4.0.dmg` (and its `.sha256` checksum) containing both the DAW plugins installer (`Equaform-8-Plugins-Installer.pkg` for `AUv2`, `VST3`, `CLAP`, and presets) and the standalone `Equaform-8.app` bundle.
+This generates `target/release/dist/Equaform-8-v1.4.0.dmg` (and its `.sha256` checksum) containing the unified installer (`Equaform-8-Installer.pkg` for `Equaform-8.app`, `Equaform.driver`, `AUv2`, `VST3`, `CLAP`, factory presets, and the uninstaller), the standalone `Equaform-8.app` bundle, and `Uninstall-Equaform-Plugins.command`.
+
+## macOS Installation & Uninstallation
+
+### Installation
+
+`Equaform-8-Installer.pkg` installs the following:
+
+| Path | Description |
+|------|-------------|
+| `/Applications/Equaform-8.app` | Standalone application |
+| `/Library/Audio/Plug-Ins/HAL/Equaform.driver` | CoreAudio HAL driver (virtual I/O device) |
+| `/Library/Audio/Plug-Ins/{Components,VST3,CLAP}/` | `AUv2`, `VST3`, and `CLAP` plugin bundles |
+| `/Library/Application Support/Equaform/presets/` & `~/.equaform/presets/` | 15 factory presets |
+| `/Library/Application Support/Equaform/Uninstall-Equaform-Plugins.command` | Local uninstall helper script |
+
+### Uninstallation
+
+Run the helper script (from the installed path or directly from the DMG):
+
+```bash
+"/Library/Application Support/Equaform/Uninstall-Equaform-Plugins.command"
+```
+
+The script performs the following steps in order:
+
+1. Gracefully stops `Equaform-8` if it is running so it can restore the default output device.
+2. Removes all installed bundles (app, HAL driver, AUv2/VST3/CLAP plugins, system presets).
+3. Forgets all `pkgutil` receipts for the installer.
+4. Restarts `coreaudiod` **only if** `Equaform.driver` (or legacy `RomuEq.driver`) was present.
+5. Resets the macOS Microphone TCC permission (`tccutil reset Microphone com.equaform.audio.equalizer.app`) and optionally removes `~/.equaform`.
+
+## Troubleshooting (macOS)
+
+### MacBook speakers active or Sound Settings unresponsive after install/uninstall
+
+Restarting `coreaudiod` causes macOS to temporarily fall back to the built-in speakers while USB/DisplayPort audio interfaces re-enumerate. On setups with multiple USB or HAL devices this can take a few seconds or longer.
+
+- Wait for enumeration to complete; macOS will restore your external interface automatically.
+- If the UI remains stale, close and reopen **System Settings → Sound**.
+
+### Browser (Chrome/YouTube) or DAW audio stalls after install/uninstall
+
+Apps that were open during a `coreaudiod` restart can lose their CoreAudio connection.
+
+- **Fix:** Quit and relaunch the affected browser or DAW.
+- **Prevention:** Reinstalling `Equaform-8-Installer.pkg` when `Equaform.driver` is unchanged skips the `coreaudiod` restart entirely.
+
+### No sound or Microphone permission prompt
+
+`Equaform-8.app` requires macOS **Microphone** access to read audio from the `Equaform-8` virtual device. If the permission is denied, system routing is skipped to prevent silence.
+
+- Enable **Equaform-8** in **System Settings → Privacy & Security → Microphone**, then relaunch the app.
+- Or re-prompt from the terminal:
+
+  ```bash
+  tccutil reset Microphone com.equaform.audio.equalizer.app
+  ```
 
 ## Real-Time Contract
 
