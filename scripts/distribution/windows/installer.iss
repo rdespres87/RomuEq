@@ -8,7 +8,7 @@
   #define MyAppVersion "1.4.0"
 #endif
 #define MyAppPublisher "Equaform Audio"
-#define MyAppURL "https://github.com/romueq/equaform"
+#define MyAppURL "https://github.com/rdespres87/RomuEq"
 #define MyAppId "{{D1A39C6B-70A5-42FE-9D72-B129D5B463AE}}"
 
 [Setup]

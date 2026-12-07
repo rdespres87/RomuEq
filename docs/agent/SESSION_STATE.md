@@ -1,6 +1,6 @@
 # Equaform-8 (RomuEq) - Session State
 
-**Date:** 2026-12-02
+**Date:** 2026-12-07
 **Version:** v1.4.0 ("Lookahead Limiter & Precision Workflow", release prep) — `v1.1.1` live on GitHub Releases
 **Maturity Audit:** **9.8 / 10** (**0 P0s, 0 P1s, 0 P2s**, 0 `allow(clippy::)`, 0 prod files > 1,000 LOC, 0 stale comments)
 
@@ -16,7 +16,7 @@
 
 ## Test & Lint Status
 
-- **587 tests passed**, 0 failed, 2 ignored (hardware diagnostics) + 2 `compile_fail` doctests in `equaform-engine`
+- **594 tests passed**, 0 failed, 2 ignored (hardware diagnostics) + 2 `compile_fail` doctests in `equaform-engine`
 - `cargo clippy --workspace --all-targets -- -D warnings -D clippy::undocumented_unsafe_blocks`: 0 warnings
 - `cargo fmt --all -- --check`: clean
 - `cargo deny check`: PASS (`advisories ok, bans ok, licenses ok, sources ok`)
@@ -46,6 +46,11 @@
 
 | SHA | Summary |
 |-----|---------|
+| `eb4621c` | `fix(packaging): restart coreaudiod only when HAL driver is present in macOS uninstaller` (local) |
+| `408aff5` | `fix(standalone): pre-flight macOS microphone TCC permission before starting audio streams` (local) |
+| `21d080a` | `fix(gui,standalone): stop paused stream on output switch and shorten driver-missing status` (local) |
+| `9d6dbda` | `fix(audio): reset mute flag when restarting AudioStream` (local) |
+| `f64e6a2` | `fix(standalone,packaging): harden HAL driver init error handling and complete macOS uninstaller` (pushed) |
 | `c468823` | `chore(release): bump workspace, CLAP, installers, and docs to v1.1.1` (`v1.1.1` tag, pushed) |
 | `67b3d5f` | `feat(auto-gain): add Perceptual and musical Anti-Clip auto-gain modes across engine, GUI, and plugins` (pushed) |
 | `9521ec2` | `chore(config): add .geminiignore to exclude build artifacts and heavy media` (pushed) |

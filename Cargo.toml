@@ -17,7 +17,7 @@ exclude = ["fuzz"]
 edition = "2024"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/equaform-audio/equaform"
+repository = "https://github.com/rdespres87/RomuEq"
 homepage = "https://equaform.audio"
 readme = "README.md"
 

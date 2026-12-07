@@ -10,8 +10,9 @@
 
 - **Zero-Allocation `SpectrumPeakHold::update`**: Reuses a pre-allocated scratch buffer in the GUI spectrum analyzer.
 - **Fixed `1180×485` Standalone Window**: Locks standalone window dimensions to `1180×485` matching the DAW plugin editors.
+- **macOS Standalone Audio & TCC Hardening**: Pre-flights macOS Microphone TCC authorization before opening CPAL streams, prevents output-switch mute lockups, surfaces missing HAL driver diagnostics cleanly across `EN`/`FR`/`DE`/`ES`, and provides a complete macOS uninstaller (`Uninstall-Equaform-Plugins.command`).
 - **Supply-Chain CI Hardening**: Pins all third-party GitHub Actions to immutable 40-character commit SHAs across all workflows.
-- **Maturity & Verification (`9.8 / 10`)**: **587** workspace tests passing, **92.45%** core line coverage (`92.96%` regions), `0` clippy warnings, and `cargo deny` clean.
+- **Maturity & Verification (`9.8 / 10`)**: **594** workspace tests passing, **92.45%** core line coverage (`92.96%` regions), `0` clippy warnings, and `cargo deny` clean.
 
 ## Installation
 
