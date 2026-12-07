@@ -208,11 +208,15 @@ fn render_top_toolbar(
 
         if let Some(status) = ctx.status_message {
             ui.separator();
-            ui.label(
-                egui::RichText::new(status)
-                    .small()
-                    .color(egui::Color32::from_rgb(165, 175, 190)),
-            );
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(status)
+                        .small()
+                        .color(egui::Color32::from_rgb(165, 175, 190)),
+                )
+                .truncate(),
+            )
+            .on_hover_text(status);
         }
 
         render_language_picker(ui, state, t, &mut out.actions);

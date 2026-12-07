@@ -166,6 +166,7 @@ pub struct Translations {
     pub status_selected_output: &'static str,
     pub status_stream_error: &'static str,
     pub status_audio_error: &'static str,
+    pub status_driver_missing: &'static str,
     pub status_output_error: &'static str,
     pub status_preset_applied: &'static str,
     pub status_preset_saved: &'static str,

@@ -152,13 +152,12 @@ impl<A: GuiApp> StandaloneRunner<A> {
             .as_ref()
             .map(|e| e.eq_parameters().global.bypass)
             .unwrap_or(false);
-        let (audio_active, status_message) = if cfg!(target_os = "macos") && detected_in.is_none()
-        {
+        let (audio_active, status_message) = if cfg!(target_os = "macos") && detected_in.is_none() {
             (
                 false,
                 Some(format!(
-                    "{}: Equaform-8 virtual driver not detected (restart CoreAudio or reinstall driver)",
-                    t.status_stream_error
+                    "{}: {}",
+                    t.status_audio_error, t.status_driver_missing
                 )),
             )
         } else {
@@ -296,8 +295,8 @@ impl<A: GuiApp> StandaloneRunner<A> {
         if cfg!(target_os = "macos") && audio.selected_input_device().is_none() {
             self.audio_active = false;
             self.status_message = Some(format!(
-                "{}: Equaform-8 virtual driver not detected (restart CoreAudio or reinstall driver)",
-                t.status_audio_error
+                "{}: {}",
+                t.status_audio_error, t.status_driver_missing
             ));
             return;
         }
@@ -329,6 +328,9 @@ impl<A: GuiApp> StandaloneRunner<A> {
             let _ = audio.set_parameters(*engine.eq_parameters());
         }
         if !self.audio_active {
+            if audio.is_active() {
+                let _ = audio.stop();
+            }
             self.status_message = Some(format!("{}: {dev}", t.status_selected_output));
             return;
         }
@@ -413,6 +415,17 @@ impl<A: GuiApp> StandaloneRunner<A> {
             .unwrap_or(false)
         {
             self.status_message = Some(updated_t.status_audio_muted.to_string());
+        } else if cfg!(target_os = "macos")
+            && self
+                .audio_stream
+                .as_ref()
+                .and_then(|a| a.selected_input_device())
+                .is_none()
+        {
+            self.status_message = Some(format!(
+                "{}: {}",
+                updated_t.status_audio_error, updated_t.status_driver_missing
+            ));
         }
     }
 
@@ -744,7 +757,10 @@ mod tests {
     #[test]
     fn detect_virtual_input_device_falls_back_to_romueq() {
         let devs = vec!["Built-in Mic".into(), "RomuEq".into()];
-        assert_eq!(detect_virtual_input_device(&devs).as_deref(), Some("RomuEq"));
+        assert_eq!(
+            detect_virtual_input_device(&devs).as_deref(),
+            Some("RomuEq")
+        );
     }
 
     #[test]
