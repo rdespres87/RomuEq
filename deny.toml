@@ -10,7 +10,14 @@ targets = [
 version = 2
 yanked = "allow"
 unmaintained = "workspace"
-ignore = ["RUSTSEC-2025-0141", "RUSTSEC-2026-0194", "RUSTSEC-2026-0195"]
+ignore = [
+    "RUSTSEC-2025-0141",
+    "RUSTSEC-2026-0194",
+    "RUSTSEC-2026-0195",
+    # Transitive Linux-only dependency: zbus 4.4.0 via accesskit_unix 0.13.1 (eframe 0.31).
+    # Fix requires zbus >= 5.19.1 (major eframe upgrade); macOS/Windows plugins do not link zbus/D-Bus.
+    "RUSTSEC-2026-0724",
+]
 
 [licenses]
 version = 2
