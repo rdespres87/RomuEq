@@ -59,5 +59,12 @@ cat << EOF > "$APP_DIR/Contents/Info.plist"
 </plist>
 EOF
 
-codesign --force --deep -s - "$APP_DIR"
+CODESIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
+if [ "$CODESIGN_IDENTITY" = "-" ]; then
+    echo "==> Signing with ad-hoc identity"
+else
+    echo "==> Signing with identity: $CODESIGN_IDENTITY"
+fi
+codesign --force --deep -s "$CODESIGN_IDENTITY" "$APP_DIR"
+codesign --verify --deep --strict "$APP_DIR"
 echo "==> Application packaged and signed successfully: $APP_DIR"

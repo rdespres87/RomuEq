@@ -124,6 +124,12 @@ auval -v aufx Eqf8 Eqfm
 ./scripts/package-macos-app.sh
 ```
 
+To preserve macOS TCC Microphone permission across local rebuilds, pass a stable Keychain signing certificate via `CODESIGN_IDENTITY` (defaults to ad-hoc `-`):
+
+```bash
+CODESIGN_IDENTITY="Equaform Local Dev" ./scripts/package-macos-app.sh
+```
+
 ### Combined Distribution DMG (Plugins + Standalone)
 
 ```bash
