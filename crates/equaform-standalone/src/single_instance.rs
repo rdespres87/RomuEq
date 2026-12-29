@@ -9,8 +9,13 @@ use std::path::PathBuf;
 
 #[derive(Debug)]
 pub enum SingleInstanceError {
-    AlreadyRunning { lock_path: PathBuf },
-    Io { lock_path: PathBuf, source: io::Error },
+    AlreadyRunning {
+        lock_path: PathBuf,
+    },
+    Io {
+        lock_path: PathBuf,
+        source: io::Error,
+    },
 }
 
 impl fmt::Display for SingleInstanceError {
