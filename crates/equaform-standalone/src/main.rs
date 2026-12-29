@@ -5,6 +5,7 @@
 /// the selected hardware output upon exit.
 #[cfg(target_os = "macos")]
 mod macos_audio;
+mod single_instance;
 
 use equaform_gui::GuiApp;
 use equaform_gui::standalone;
@@ -48,6 +49,23 @@ impl GuiApp for EquaformApp {
 }
 
 fn main() {
+    let _instance_guard = match single_instance::SingleInstanceGuard::acquire() {
+        Ok(guard) => Some(guard),
+        Err(single_instance::SingleInstanceError::AlreadyRunning { lock_path }) => {
+            eprintln!(
+                "[Equaform-8] Another instance is already running (lock: {}). Exiting to avoid audio/TCC conflicts.",
+                lock_path.display()
+            );
+            return;
+        }
+        Err(err) => {
+            eprintln!(
+                "[Equaform-8] Warning: single-instance lock unavailable ({err}); continuing."
+            );
+            None
+        }
+    };
+
     #[cfg(target_os = "macos")]
     let audio_guard = {
         if !macos_audio::is_driver_installed_on_disk() {
